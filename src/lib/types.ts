@@ -19,6 +19,8 @@ export interface BookRecord {
   status: BookStatus;
   createdAt: string; // ISO
   reviewedAt?: string; // 부모가 승인/반려한 시각
+  updatedAt: string; // 마지막 변경 시각 (기기 간 병합 기준)
+  deletedAt?: string; // 삭제 표시 (병합 시 되살아나지 않도록 실제로 지우지 않음)
 }
 
 /** 고양이 꾸미기 부위 (그려지는 레이어 순서와는 별개) */
@@ -55,4 +57,6 @@ export interface AppState {
   ownedItemIds: string[];
   equipped: Equipped;
   parentPin: string;
+  /** 착용 아이템·PIN 등 책 이외의 값이 마지막으로 바뀐 시각 (병합 기준) */
+  updatedAt: string;
 }

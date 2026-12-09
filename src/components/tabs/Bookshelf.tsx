@@ -29,9 +29,9 @@ export function formatDate(iso: string) {
 }
 
 export function Bookshelf({ onWrite }: { onWrite: () => void }) {
-  const { state, stats, resubmitBook, deleteBook } = useAppState();
+  const { books: allBooks, stats, resubmitBook, deleteBook } = useAppState();
   const order = { REJECTED: 0, PENDING: 1, APPROVED: 2 } as const;
-  const books = [...state.books].sort((a, b) => order[a.status] - order[b.status] || b.createdAt.localeCompare(a.createdAt));
+  const books = [...allBooks].sort((a, b) => order[a.status] - order[b.status] || b.createdAt.localeCompare(a.createdAt));
 
   return (
     <div className="flex flex-col gap-4">

@@ -5,12 +5,14 @@ import { Check, LogOut, RotateCcw, ShieldCheck } from "lucide-react";
 import { useAppState } from "@/store/AppStateProvider";
 import { GENRE_META } from "@/lib/genres";
 import { StatusBadge, Stars, formatDate } from "@/components/tabs/Bookshelf";
+import { BackupSection } from "./BackupSection";
+import { CloudSection } from "./CloudSection";
 
 /** 부모 승인 관리 화면 (전체 화면 오버레이) */
 export function ParentPanel({ onExit }: { onExit: () => void }) {
-  const { state, stats, approveBook, rejectBook, changePin, resetAll } = useAppState();
-  const pending = state.books.filter((b) => b.status === "PENDING").sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  const history = state.books
+  const { state, books, stats, cloud, approveBook, rejectBook, changePin, resetAll } = useAppState();
+  const pending = books.filter((b) => b.status === "PENDING").sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const history = books
     .filter((b) => b.status !== "PENDING" && b.reviewedAt)
     .sort((a, b) => (b.reviewedAt ?? "").localeCompare(a.reviewedAt ?? ""))
     .slice(0, 10);
@@ -93,12 +95,15 @@ export function ParentPanel({ onExit }: { onExit: () => void }) {
             승인된 책 총 {stats.total}권 · 보유 아이템 {state.ownedItemIds.length}개
           </section>
 
+          <CloudSection />
+          <BackupSection />
           <PinChanger onSave={changePin} />
 
           <section className="pb-6">
             <button
               onClick={() => {
-                if (confirm("모든 독서 기록과 아이템, PIN을 처음 상태로 되돌릴까요? (샘플 데이터로 초기화)")) {
+                const where = cloud.email ? " 클라우드와 로그인한 모든 기기에서도 초기화돼요." : "";
+                if (confirm(`모든 독서 기록과 아이템, PIN을 처음 상태로 되돌릴까요? (샘플 데이터로 초기화)${where}`)) {
                   resetAll();
                   onExit();
                 }

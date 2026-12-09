@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, ShieldCheck } from "lucide-react";
+import { BookOpen, Cloud, CloudOff, ShieldCheck } from "lucide-react";
 import { useAppState } from "@/store/AppStateProvider";
 import { GENRE_META } from "@/lib/genres";
 import { nextGoal } from "@/lib/unlock";
@@ -23,7 +23,7 @@ const CHEERS = [
 
 /** 화면 상단 40%: 배경 + 고양이 + 헤더 + 말풍선 */
 export function CatStage({ onParentMode }: { onParentMode: () => void }) {
-  const { state, stats } = useAppState();
+  const { state, books, stats, cloud } = useAppState();
   const [bubble, setBubble] = useState<string | null>(null);
   const [jumpKey, setJumpKey] = useState(0);
   const [happy, setHappy] = useState(false);
@@ -31,7 +31,7 @@ export function CatStage({ onParentMode }: { onParentMode: () => void }) {
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  const pending = state.books.filter((b) => b.status === "PENDING").length;
+  const pending = books.filter((b) => b.status === "PENDING").length;
   const bg = state.equipped.background;
 
   function pickMessage() {
@@ -75,6 +75,12 @@ export function CatStage({ onParentMode }: { onParentMode: () => void }) {
           <span className="flex items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 text-xs font-bold text-orange-700">
             <BookOpen size={12} /> {stats.total}권
           </span>
+          {cloud.email &&
+            (cloud.status === "offline" || cloud.status === "error" ? (
+              <CloudOff size={15} className="text-amber-500" aria-label="클라우드 저장 안 됨" />
+            ) : (
+              <Cloud size={15} className={`text-sky-500 ${cloud.status === "syncing" ? "animate-pulse" : ""}`} aria-label="클라우드에 저장 중" />
+            ))}
         </div>
         <button
           onClick={onParentMode}

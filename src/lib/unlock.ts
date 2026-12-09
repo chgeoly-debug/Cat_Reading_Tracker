@@ -2,6 +2,11 @@ import { GENRE_META } from "./genres";
 import { ITEMS } from "./items";
 import type { BookRecord, ItemDef, ReadingStats, UnlockCondition } from "./types";
 
+/** 삭제 표시가 없는 책 (화면에 보여줄 책) */
+export function visibleBooks(books: BookRecord[]): BookRecord[] {
+  return books.filter((b) => !b.deletedAt);
+}
+
 /** 승인된 책만 세어 누적/분야별 권수를 계산 */
 export function computeStats(books: BookRecord[]): ReadingStats {
   const stats: ReadingStats = {
@@ -9,7 +14,7 @@ export function computeStats(books: BookRecord[]): ReadingStats {
     byGenre: { SCIENCE: 0, LITERATURE: 0, HISTORY: 0, ART: 0, ETC: 0 },
   };
   for (const b of books) {
-    if (b.status !== "APPROVED") continue;
+    if (b.status !== "APPROVED" || b.deletedAt) continue;
     stats.total += 1;
     stats.byGenre[b.genre] += 1;
   }

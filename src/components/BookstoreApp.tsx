@@ -12,12 +12,12 @@ import { Wardrobe } from "@/components/tabs/Wardrobe";
 import { useAppState } from "@/store/AppStateProvider";
 
 export function BookstoreApp() {
-  const { state } = useAppState();
+  const { books } = useAppState();
   const [tab, setTab] = useState<TabId>("write");
   const [pinOpen, setPinOpen] = useState(false);
   const [parentMode, setParentMode] = useState(false);
 
-  const pending = state.books.filter((b) => b.status === "PENDING").length;
+  const pending = books.filter((b) => b.status === "PENDING").length;
 
   return (
     <main className="mx-auto flex h-dvh max-w-2xl flex-col overflow-hidden bg-[#FFF8EF] shadow-xl sm:border-x sm:border-orange-100">
