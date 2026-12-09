@@ -1,7 +1,8 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+// Supabase 새 대시보드의 publishable 키(sb_publishable_…)와 예전 anon 키 모두 지원
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 /** Supabase 환경변수가 설정돼 있으면 클라우드 저장 사용 가능 */
 export const cloudEnabled = Boolean(url && anonKey);

@@ -34,7 +34,7 @@ npm run dev          # http://localhost:3000
 
 1. [supabase.com](https://supabase.com)에 가입하고 **New project**를 만듭니다.
 2. 왼쪽 메뉴 **SQL Editor**에서 [`supabase/schema.sql`](supabase/schema.sql) 내용을 붙여 넣고 **Run**을 누릅니다.
-3. **Project Settings → API**에서 `Project URL`과 `anon public` 키를 복사합니다.
+3. **Project Settings → API Keys**(또는 대시보드의 **Connect**)에서 `Project URL`과 **Publishable key**(`sb_publishable_…`)를 복사합니다. 예전 프로젝트라면 `anon public` 키를 써도 됩니다.
 4. `.env.local.example`을 `.env.local`로 복사하고 두 값을 채운 뒤 `npm run dev`를 다시 실행합니다.
 5. **Authentication → URL Configuration**의 **Site URL**에 앱 주소를 넣습니다.
    (개발 중에는 `http://localhost:3000`, 배포 후에는 배포 주소. 가입 확인 메일의 링크가 이 주소로 돌아옵니다.)
@@ -42,7 +42,7 @@ npm run dev          # http://localhost:3000
 앱에서는 **부모 모드 → 클라우드 저장 → 처음이에요(가입)** 으로 가입하고, 확인 메일의 링크를 누른 뒤 로그인합니다.
 아이 기기에서도 같은 계정으로 한 번 로그인하면 이후 기록이 자동으로 공유됩니다.
 
-> `anon` 키는 브라우저에 공개되도록 만들어진 키입니다. 데이터는 Row Level Security로 각 계정의 행만 접근할 수 있게 막혀 있습니다.
+> Publishable(anon) 키는 브라우저에 공개되도록 만들어진 키입니다. 데이터는 Row Level Security로 각 계정의 행만 접근할 수 있게 막혀 있습니다.
 
 ### 동기화 방식
 
@@ -55,7 +55,7 @@ npm run dev          # http://localhost:3000
 ## Vercel 배포
 
 1. [vercel.com](https://vercel.com)에서 이 저장소를 **Import**합니다.
-2. 클라우드 저장을 쓰려면 **Environment Variables**에 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`를 추가합니다.
+2. 클라우드 저장을 쓰려면 **Environment Variables**에 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`를 추가합니다. (`.env.local`과 같은 이름·값)
 3. **Deploy**를 누른 뒤, 배포 주소를 Supabase의 **Site URL**에 등록합니다.
 
 ## 폴더 구조
