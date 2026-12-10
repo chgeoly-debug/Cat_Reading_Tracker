@@ -1,15 +1,19 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ITEM_MAP } from "@/lib/items";
+import { getCharacterSafe, getItemSafe } from "@/data/catalog";
 import { mergeStates, sameState, stableStringify } from "@/lib/merge";
+import { normalizeUserState } from "@/lib/migrations";
 import { clearState, createInitialState, loadState, makeId, saveState } from "@/lib/storage";
 import { cloudEnabled, getSupabase } from "@/lib/supabase";
 import { pushRemote, subscribeRemote } from "@/lib/cloudSync";
-import type { AppState, BookRecord, Genre, Rating, ReadingStats } from "@/lib/types";
-import { computeStats, findNewlyUnlocked, visibleBooks } from "@/lib/unlock";
+import type { BookRecord, CharacterDefinition, Genre, Rating, ReadingStats, StageDefinition, UserState } from "@/lib/types";
+import { computeStats, currentStage, visibleBooks } from "@/lib/unlock";
 
 export type SyncStatus = "local" | "syncing" | "synced" | "offline" | "error";
+
+/** 축하 팝업에 보여줄 새로 열린 것 */
+export type Unlock = { kind: "item" | "character" | "stage"; id: string };
 
 interface CloudInfo {
   enabled: boolean;
@@ -18,12 +22,15 @@ interface CloudInfo {
 }
 
 interface AppStore {
-  state: AppState;
+  state: UserState;
   /** 삭제 표시를 뺀, 화면에 보여줄 책 목록 */
   books: BookRecord[];
   stats: ReadingStats;
-  /** 축하 모달에 보여줄 새로 해금된 아이템 id 목록 */
-  celebration: string[];
+  /** 지금 함께하는 파트너 (없는 id 면 기본 캐릭터) */
+  partner: CharacterDefinition;
+  /** 세계관 현재 단계 */
+  stage: StageDefinition;
+  celebration: Unlock[];
   cloud: CloudInfo;
   addBook: (input: { title: string; genre: Genre; rating: Rating }) => void;
   approveBook: (id: string) => void;
@@ -32,10 +39,11 @@ interface AppStore {
   deleteBook: (id: string) => void;
   toggleEquip: (itemId: string) => void;
   equipMany: (itemIds: string[]) => void;
+  selectCharacter: (id: string) => void;
   dismissCelebration: () => void;
   changePin: (pin: string) => void;
   resetAll: () => void;
-  importBackup: (incoming: AppState) => void;
+  importBackup: (incoming: UserState) => void;
   signIn: (email: string, password: string) => Promise<void>;
   /** 가입 확인 메일이 필요하면 needsConfirm: true */
   signUp: (email: string, password: string) => Promise<{ needsConfirm: boolean }>;
@@ -58,21 +66,34 @@ function authMessage(msg: string): string {
   return msg;
 }
 
+/** 이전 → 다음 상태에서 새로 열린 아이템·캐릭터·스테이지 */
+function diffUnlocks(prev: UserState, next: UserState): Unlock[] {
+  const gained = (kind: Unlock["kind"], a: string[], b: string[]) => {
+    const had = new Set(a);
+    return b.filter((id) => !had.has(id)).map((id) => ({ kind, id }));
+  };
+  return [
+    ...gained("stage", prev.unlockedStageIds, next.unlockedStageIds),
+    ...gained("character", prev.unlockedCharacterIds, next.unlockedCharacterIds),
+    ...gained("item", prev.ownedItemIds, next.ownedItemIds),
+  ];
+}
+
 export function AppStateProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AppState | null>(null);
-  const [celebration, setCelebration] = useState<string[]>([]);
+  const [state, setState] = useState<UserState | null>(null);
+  const [celebration, setCelebration] = useState<Unlock[]>([]);
   const [session, setSession] = useState<{ userId: string; email: string } | null>(null);
   const [status, setStatus] = useState<SyncStatus>("local");
   const [syncTick, setSyncTick] = useState(0);
 
-  const stateRef = useRef<AppState | null>(null);
+  const stateRef = useRef<UserState | null>(null);
   stateRef.current = state;
   /** 클라우드에 있다고 알고 있는 최신 상태 (stableStringify) */
   const remoteJson = useRef<string | null>(null);
   const initialSynced = useRef(false);
   const handledTick = useRef(0);
 
-  // ── 로컬 로드 & 저장 ─────────────────────────
+  // ── 로컬 로드(마이그레이션 포함) & 저장 ───────────
   useEffect(() => {
     setState(loadState() ?? createInitialState());
   }, []);
@@ -81,16 +102,29 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     if (state) saveState(state);
   }, [state]);
 
-  /** 외부(클라우드·백업)에서 온 병합 결과 반영. 새로 얻은 아이템은 축하 */
-  const applyMerged = useCallback((merged: AppState) => {
+  /**
+   * 모든 상태 변경이 지나는 한 곳: 계산값(해금·별사탕·친밀도)을 다시 채우고,
+   * 새로 열린 것이 있으면 축하 팝업에 추가. (이 기기 변경 · 다른 기기 · 백업 모두 동일)
+   */
+  const commit = useCallback((next: UserState) => {
     const cur = stateRef.current;
-    if (!cur || sameState(cur, merged)) return;
-    const had = new Set(cur.ownedItemIds);
-    const gained = merged.ownedItemIds.filter((id) => !had.has(id));
-    stateRef.current = merged;
-    setState(merged);
-    if (gained.length) setCelebration((c) => [...new Set([...c, ...gained])]);
+    const normalized = normalizeUserState(next as unknown as Record<string, unknown>) ?? next;
+    if (cur && sameState(cur, normalized)) return;
+    stateRef.current = normalized; // 연속 클릭 시에도 최신 상태 기준으로 계산
+    setState(normalized);
+    if (cur) {
+      const gained = diffUnlocks(cur, normalized);
+      if (gained.length) setCelebration((c) => [...c, ...gained.filter((g) => !c.some((x) => x.kind === g.kind && x.id === g.id))]);
+    }
   }, []);
+
+  const update = useCallback(
+    (fn: (s: UserState) => UserState) => {
+      const cur = stateRef.current;
+      if (cur) commit(fn(cur));
+    },
+    [commit],
+  );
 
   // ── 로그인 세션 ─────────────────────────────
   useEffect(() => {
@@ -125,7 +159,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         remoteJson.current = stableStringify(merged);
         initialSynced.current = true;
         // 동기화 도중 바뀐 로컬 변경도 잃지 않도록 현재 상태와 한 번 더 병합
-        applyMerged(mergeStates(stateRef.current!, merged));
+        commit(mergeStates(stateRef.current!, merged));
         setStatus("synced");
       })
       .catch(() => alive && setStatus(navigator.onLine ? "error" : "offline"));
@@ -133,7 +167,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     const unsubscribe = subscribeRemote(sb, session.userId, (remote) => {
       remoteJson.current = stableStringify(remote);
       const cur = stateRef.current;
-      if (cur) applyMerged(mergeStates(cur, remote));
+      if (cur) commit(mergeStates(cur, remote));
     });
     const onOnline = () => setSyncTick((t) => t + 1);
     window.addEventListener("online", onOnline);
@@ -142,7 +176,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       unsubscribe();
       window.removeEventListener("online", onOnline);
     };
-  }, [session, loaded, applyMerged]);
+  }, [session, loaded, commit]);
 
   // ── 변경 시 0.8초 뒤 클라우드 저장 ─────────────
   useEffect(() => {
@@ -159,42 +193,44 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         .then((merged) => {
           remoteJson.current = stableStringify(merged);
           initialSynced.current = true;
-          applyMerged(mergeStates(stateRef.current!, merged));
+          commit(mergeStates(stateRef.current!, merged));
           setStatus("synced");
         })
         .catch(() => setStatus(navigator.onLine ? "error" : "offline"));
     }, 800);
     return () => clearTimeout(timer);
-  }, [state, session, syncTick, applyMerged]);
+  }, [state, session, syncTick, commit]);
 
   // ── 상태 변경 함수 ──────────────────────────
-  const update = useCallback((fn: (s: AppState) => AppState) => {
-    setState((s) => (s ? fn(s) : s));
-  }, []);
-
-  const setBookStatus = (books: BookRecord[], id: string, status: BookRecord["status"]) => {
+  const setBookStatus = (s: UserState, id: string, status: BookRecord["status"]): UserState => {
     const t = now();
-    return books.map((b) => (b.id === id ? { ...b, status, reviewedAt: status === "PENDING" ? undefined : t, updatedAt: t } : b));
+    return {
+      ...s,
+      books: s.books.map((b) =>
+        b.id === id
+          ? {
+              ...b,
+              status,
+              reviewedAt: status === "PENDING" ? undefined : t,
+              // 승인할 때 함께한 파트너를 기록 → 친밀도·별사탕 계산
+              partnerId: status === "APPROVED" ? s.selectedCharacterId : b.partnerId,
+              updatedAt: t,
+            }
+          : b,
+      ),
+    };
   };
-
-  const approveBook = useCallback((id: string) => {
-    const cur = stateRef.current;
-    if (!cur) return;
-    const books = setBookStatus(cur.books, id, "APPROVED");
-    const unlocked = findNewlyUnlocked(cur.ownedItemIds, computeStats(books)).map((i) => i.id);
-    const next = { ...cur, books, ownedItemIds: [...cur.ownedItemIds, ...unlocked] };
-    stateRef.current = next; // 연속 클릭 시에도 최신 상태 기준으로 계산
-    setState(next);
-    if (unlocked.length) setCelebration((c) => [...c, ...unlocked]);
-  }, []);
 
   const store = useMemo<AppStore | null>(() => {
     if (!state) return null;
     const sb = getSupabase();
+    const partnerId = state.unlockedCharacterIds.includes(state.selectedCharacterId) ? state.selectedCharacterId : null;
     return {
       state,
       books: visibleBooks(state.books),
       stats: computeStats(state.books),
+      partner: getCharacterSafe(partnerId ?? state.selectedCharacterId),
+      stage: currentStage(state.unlockedStageIds),
       celebration,
       cloud: { enabled: cloudEnabled, email: session?.email ?? null, status },
       addBook: ({ title, genre, rating }) =>
@@ -205,8 +241,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
             books: [{ id: makeId(), title: title.trim(), genre, rating, status: "PENDING", createdAt: t, updatedAt: t }, ...s.books],
           };
         }),
-      approveBook,
-      rejectBook: (id) => update((s) => ({ ...s, books: setBookStatus(s.books, id, "REJECTED") })),
+      approveBook: (id) => update((s) => setBookStatus(s, id, "APPROVED")),
+      rejectBook: (id) => update((s) => setBookStatus(s, id, "REJECTED")),
       resubmitBook: (id) =>
         update((s) => {
           const t = now();
@@ -223,7 +259,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         }),
       toggleEquip: (itemId) =>
         update((s) => {
-          const item = ITEM_MAP[itemId];
+          const item = getItemSafe(itemId);
           if (!item || !s.ownedItemIds.includes(itemId)) return s;
           const worn = s.equipped[item.slot] === itemId;
           return { ...s, equipped: { ...s.equipped, [item.slot]: worn ? null : itemId }, updatedAt: now() };
@@ -231,9 +267,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       equipMany: (ids) =>
         update((s) => {
           const equipped = { ...s.equipped };
-          for (const id of ids) if (ITEM_MAP[id] && s.ownedItemIds.includes(id)) equipped[ITEM_MAP[id].slot] = id;
+          for (const id of ids) {
+            const item = getItemSafe(id);
+            if (item && s.ownedItemIds.includes(id)) equipped[item.slot] = id;
+          }
           return { ...s, equipped, updatedAt: now() };
         }),
+      selectCharacter: (id) =>
+        update((s) => (s.unlockedCharacterIds.includes(id) && s.selectedCharacterId !== id ? { ...s, selectedCharacterId: id, updatedAt: now() } : s)),
       dismissCelebration: () => setCelebration([]),
       changePin: (pin) => update((s) => ({ ...s, parentPin: pin, updatedAt: now() })),
       resetAll: () => {
@@ -241,6 +282,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         const fresh = createInitialState();
         if (!session) {
           clearState();
+          stateRef.current = fresh;
           setState(fresh);
           return;
         }
@@ -248,13 +290,17 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         const t = now();
         const sampleIds = new Set(fresh.books.map((b) => b.id));
         const tombstones = state.books.filter((b) => !sampleIds.has(b.id)).map((b) => ({ ...b, deletedAt: b.deletedAt ?? t, updatedAt: t }));
-        const reset: AppState = { ...fresh, books: [...fresh.books.map((b) => ({ ...b, updatedAt: t })), ...tombstones], updatedAt: t };
+        const reset = normalizeUserState({
+          ...fresh,
+          books: [...fresh.books.map((b) => ({ ...b, updatedAt: t })), ...tombstones],
+          updatedAt: t,
+        } as unknown as Record<string, unknown>)!;
         stateRef.current = reset;
         setState(reset);
       },
       importBackup: (incoming) => {
         const cur = stateRef.current;
-        if (cur) applyMerged(mergeStates(cur, incoming));
+        if (cur) commit(mergeStates(cur, incoming));
       },
       signIn: async (email, password) => {
         if (!sb) throw new Error("클라우드 저장이 설정되지 않았어요.");
@@ -273,7 +319,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       },
       syncNow: () => setSyncTick((t) => t + 1),
     };
-  }, [state, celebration, session, status, update, approveBook, applyMerged]);
+  }, [state, celebration, session, status, update, commit]);
 
   if (!store) {
     return (

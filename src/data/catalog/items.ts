@@ -1,0 +1,71 @@
+import type { ItemDef, Slot } from "../../lib/types";
+import { BACKGROUND_SVG } from "./art/backgrounds";
+import { FACE_SVG } from "./art/faces";
+import { HAT_SVG } from "./art/hats";
+import { OUTFIT_SVG } from "./art/outfits";
+import { PROP_SVG } from "./art/props";
+
+// ─────────────────────────────────────────────
+// 아이템 마스터 데이터
+//  - id 는 사용자 데이터에 저장되므로 한 번 정하면 바꾸거나 재사용하지 마세요.
+//  - 착용 아이템 좌표계: CHARACTER_FRAME (기준 캐릭터 '모모' 위에 맞춰 그림)
+//  - 배경 좌표계: BACKGROUND_FRAME
+// 추가 방법은 프로젝트 루트의 CONTENT_EXPANSION_GUIDE.md 참고
+// ─────────────────────────────────────────────
+
+export const CHARACTER_FRAME = "0 0 200 200";
+export const BACKGROUND_FRAME = "0 0 400 240";
+
+type Def = Omit<ItemDef, "asset" | "previewViewBox"> & { preview?: string };
+
+const DEFS: Def[] = [
+  // ── 기본 & 누적 권수 ──────────────────────
+  { id: "bg-room", name: "아늑한 내 방", slot: "background", condition: { type: "FREE" }, description: "냥이가 제일 좋아하는 책 읽는 방" },
+  { id: "face-round-glasses", name: "동글 독서 안경", slot: "face", condition: { type: "TOTAL", count: 1 }, description: "첫 책을 다 읽은 기념 안경", preview: "40 66 120 44" },
+  { id: "bg-forest", name: "숲속 피크닉", slot: "background", condition: { type: "TOTAL", count: 3 }, description: "햇살 좋은 숲에서 책 읽기" },
+  { id: "outfit-scarf", name: "포근한 목도리", slot: "outfit", condition: { type: "TOTAL", count: 5 }, description: "책 다섯 권만큼 따뜻해요", preview: "46 114 108 80" },
+  { id: "hat-grad", name: "박사 학사모", slot: "hat", condition: { type: "TOTAL", count: 7 }, description: "이제 냥이는 책 박사!", preview: "40 10 120 70" },
+  { id: "bg-library", name: "꿈의 도서관", slot: "background", condition: { type: "TOTAL", count: 10 }, description: "끝없이 펼쳐진 책장" },
+
+  // ── 과학/자연 ────────────────────────────
+  { id: "face-goggles", name: "실험 고글", slot: "face", condition: { type: "GENRE", genre: "SCIENCE", count: 1 }, description: "보글보글 실험할 때 필수!", preview: "40 66 120 44" },
+  { id: "prop-magnifier", name: "탐험 돋보기", slot: "prop", condition: { type: "GENRE", genre: "SCIENCE", count: 2 }, description: "작은 곤충도 크게 보여요", preview: "130 110 70 86" },
+  { id: "bg-space", name: "반짝 우주", slot: "background", condition: { type: "GENRE", genre: "SCIENCE", count: 3 }, description: "별과 행성 사이를 둥둥" },
+  { id: "hat-astronaut", name: "우주 헬멧", slot: "hat", condition: { type: "GENRE", genre: "SCIENCE", count: 5 }, description: "우주 비행사 냥이 출동!", preview: "30 16 140 140" },
+
+  // ── 문학/동화 ────────────────────────────
+  { id: "hat-flower", name: "꽃 화관", slot: "hat", condition: { type: "GENRE", genre: "LITERATURE", count: 1 }, description: "동화 속 주인공처럼", preview: "45 20 110 60" },
+  { id: "prop-wand", name: "요정 지팡이", slot: "prop", condition: { type: "GENRE", genre: "LITERATURE", count: 2 }, description: "이야기에 마법을 걸어요", preview: "126 80 80 112" },
+  { id: "outfit-wizard", name: "마법사 망토", slot: "outfit", condition: { type: "GENRE", genre: "LITERATURE", count: 3 }, description: "별이 반짝이는 보라 망토", preview: "36 114 128 84" },
+
+  // ── 역사/사회 ────────────────────────────
+  { id: "prop-scroll", name: "옛날 두루마리", slot: "prop", condition: { type: "GENRE", genre: "HISTORY", count: 1 }, description: "옛이야기가 적혀 있어요", preview: "120 110 80 96" },
+  { id: "outfit-hanbok", name: "색동 한복", slot: "outfit", condition: { type: "GENRE", genre: "HISTORY", count: 2 }, description: "알록달록 색동 소매", preview: "36 112 128 76" },
+  { id: "hat-crown", name: "임금님 왕관", slot: "hat", condition: { type: "GENRE", genre: "HISTORY", count: 3 }, description: "역사 속 임금님이 된 기분", preview: "55 0 90 62" },
+  { id: "bg-castle", name: "옛 성 언덕", slot: "background", condition: { type: "GENRE", genre: "HISTORY", count: 5 }, description: "노을 지는 성곽 마을" },
+
+  // ── 예술/만화 ────────────────────────────
+  { id: "hat-beret", name: "화가 베레모", slot: "hat", condition: { type: "GENRE", genre: "ART", count: 1 }, description: "멋쟁이 화가의 상징", preview: "40 14 112 56" },
+  { id: "prop-palette", name: "무지개 팔레트", slot: "prop", condition: { type: "GENRE", genre: "ART", count: 2 }, description: "어떤 색이든 칠할 수 있어요", preview: "126 100 76 96" },
+  { id: "face-heart-glasses", name: "하트 선글라스", slot: "face", condition: { type: "GENRE", genre: "ART", count: 3 }, description: "세상이 핑크빛으로!", preview: "40 66 120 44" },
+
+  // ── 기타 ────────────────────────────────
+  { id: "outfit-bowtie", name: "멋쟁이 나비넥타이", slot: "outfit", condition: { type: "GENRE", genre: "ETC", count: 1 }, description: "어디든 갈 준비 완료", preview: "70 118 60 44" },
+  { id: "prop-balloon", name: "둥실 풍선", slot: "prop", condition: { type: "GENRE", genre: "ETC", count: 2 }, description: "기분이 둥실둥실", preview: "118 16 70 176" },
+  { id: "hat-party", name: "파티 고깔모자", slot: "hat", condition: { type: "GENRE", genre: "ETC", count: 3 }, description: "책 읽기 파티를 열자!", preview: "62 -14 80 76" },
+];
+
+const SVG_BY_ID: Record<string, string> = { ...BACKGROUND_SVG, ...HAT_SVG, ...FACE_SVG, ...OUTFIT_SVG, ...PROP_SVG };
+
+export const ITEMS: ItemDef[] = DEFS.map(({ preview, ...d }) => {
+  const frame = d.slot === "background" ? BACKGROUND_FRAME : CHARACTER_FRAME;
+  return { ...d, asset: { viewBox: frame, svgContent: SVG_BY_ID[d.id] }, previewViewBox: preview ?? frame };
+});
+
+export const SLOTS: { id: Slot; label: string; emoji: string }[] = [
+  { id: "background", label: "배경", emoji: "🏞️" },
+  { id: "hat", label: "모자", emoji: "🎩" },
+  { id: "face", label: "얼굴", emoji: "👓" },
+  { id: "outfit", label: "의상", emoji: "👕" },
+  { id: "prop", label: "소품", emoji: "🪄" },
+];

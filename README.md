@@ -3,7 +3,9 @@
 아이가 읽은 책을 기록하면, 부모님이 확인(승인)할 때마다 고양이 꾸미기 아이템이 열리는 게임형 독서 기록 웹앱입니다.
 
 - **책 기록하기**: 책 제목, 분야(과학/자연 · 문학/동화 · 역사/사회 · 예술/만화 · 기타), 별점
-- **고양이 옷장**: 배경, 모자, 얼굴, 의상, 소품 23종. 잠긴 아이템에는 해금 조건과 진행도 표시
+- **고양이 옷장**: 파트너 캐릭터 3종(치즈냥 모모 · 부엉이 부박사 · 아기용 코코)과 꾸미기 아이템 23종. 잠긴 것은 해금 조건과 진행도 표시
+- **세계관 '냥이 도서관'**: 책을 읽을수록 흑백이던 도서관에 색과 장식이 돌아옴
+- **별사탕 · 친밀도**: 승인된 책마다 별사탕, 함께 읽은 파트너와 친밀도가 쌓임 (특기 분야면 보너스)
 - **내 책장**: ⏳ 부모님 확인 중 / ✅ 읽기 완료 / 📖 다시 읽어 보기
 - **부모 모드**: PIN(처음 값 `0000`)으로 들어가 승인/반려, PIN 변경, 클라우드 저장, 백업
 
@@ -62,8 +64,11 @@ npm run dev          # http://localhost:3000
 
 ```
 src/
-├─ lib/         types · items(아이템 마스터) · unlock(해금 판정) · storage · merge · backup · supabase · cloudSync
-├─ store/       AppStateProvider (전역 상태 + 동기화)
-└─ components/  cat(고양이·아이템 SVG) · tabs · parent · ui
+├─ data/catalog/  마스터 데이터: items · characters · stages · tokens · art(SVG) · index(방어적 조회)
+├─ lib/           types · migrations(schemaVersion) · unlock(해금·진행 계산) · storage · merge · backup · supabase · cloudSync
+├─ store/         AppStateProvider (전역 상태 + 동기화)
+└─ components/    asset(HybridAssetRenderer) · cat(캐릭터·세계관) · tabs · parent · ui
 supabase/schema.sql
 ```
+
+새 아이템·캐릭터·스테이지를 추가하는 방법은 [CONTENT_EXPANSION_GUIDE.md](CONTENT_EXPANSION_GUIDE.md)를 참고하세요.

@@ -10,7 +10,7 @@ import { CloudSection } from "./CloudSection";
 
 /** 부모 승인 관리 화면 (전체 화면 오버레이) */
 export function ParentPanel({ onExit }: { onExit: () => void }) {
-  const { state, books, stats, cloud, approveBook, rejectBook, changePin, resetAll } = useAppState();
+  const { state, books, stats, cloud, stage, partner, approveBook, rejectBook, changePin, resetAll } = useAppState();
   const pending = books.filter((b) => b.status === "PENDING").sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const history = books
     .filter((b) => b.status !== "PENDING" && b.reviewedAt)
@@ -92,7 +92,9 @@ export function ParentPanel({ onExit }: { onExit: () => void }) {
 
           <section className="rounded-2xl bg-white p-3 text-sm text-slate-600">
             <h3 className="mb-1 font-bold text-slate-700">아이 독서 현황</h3>
-            승인된 책 총 {stats.total}권 · 보유 아이템 {state.ownedItemIds.length}개
+            승인된 책 총 {stats.total}권 · 보유 아이템 {state.ownedItemIds.length}개 · 친구 {state.unlockedCharacterIds.length}명 · 별사탕 {state.starCandies}개
+            <br />
+            도서관 단계: {stage.name} · 파트너: {partner.name}
           </section>
 
           <CloudSection />

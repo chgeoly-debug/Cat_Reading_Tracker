@@ -76,6 +76,54 @@ button {
 }
 .anim-twinkle { animation: twinkle 1.8s ease-in-out infinite; }
 
+/* ── 공통 스타일 토큰: 모든 에셋에 둥근 마감 (catalog/tokens.ts 참고) ── */
+.nb-asset path,
+.nb-asset line,
+.nb-asset polyline,
+.nb-asset polygon,
+.nb-asset rect,
+.nb-asset ellipse,
+.nb-asset circle {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@keyframes wing {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-8deg); }
+}
+.anim-wing { animation: wing 1.6s ease-in-out infinite; }
+
+@keyframes glow {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.6; }
+}
+.anim-glow { animation: glow 3s ease-in-out infinite; }
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+.anim-float { animation: float 3.2s ease-in-out infinite; }
+
+/* 세계관 복원 연출: 장식이 서서히 나타나고, 단계가 오르면 빛이 한 번 쓸고 지나감 */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.anim-fade-in { animation: fade-in 1.6s ease-out; }
+
+@keyframes restore {
+  0% { opacity: 0; background-position: -60% 0; }
+  20% { opacity: 1; }
+  100% { opacity: 0; background-position: 160% 0; }
+}
+.anim-restore {
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 250, 220, 0.85) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: restore 1.8s ease-out forwards;
+}
+
 /* ── UI 애니메이션 ───────────────────────── */
 @keyframes pop {
   0% { transform: scale(0.6); opacity: 0; }

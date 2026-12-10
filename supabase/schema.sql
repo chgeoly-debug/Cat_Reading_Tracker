@@ -8,6 +8,11 @@ create table if not exists public.app_state (
   updated_at timestamptz not null default now()
 );
 
+-- 로그인한 사용자에게 테이블 사용 권한 부여
+-- (최근 Supabase 프로젝트는 새 테이블에 권한을 자동으로 주지 않아, 없으면 403 permission denied)
+-- 비로그인(anon)에게는 주지 않음. 어떤 행을 볼 수 있는지는 아래 RLS 정책이 제한
+grant select, insert, update on table public.app_state to authenticated;
+
 -- 본인 계정의 행만 읽고 쓸 수 있도록 (Row Level Security)
 alter table public.app_state enable row level security;
 
