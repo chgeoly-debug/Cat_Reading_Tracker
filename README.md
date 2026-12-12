@@ -34,7 +34,7 @@ Node.js 20.9 이상이 필요합니다.
 
 ```bash
 npm install
-npm run dev          # http://localhost:3000
+npm run dev          # http://localhost:3000 (항상 3000번으로 고정, 사용 중이면 오류로 멈춤)
 ```
 
 실서비스용 빌드: `npm run build && npm start`
