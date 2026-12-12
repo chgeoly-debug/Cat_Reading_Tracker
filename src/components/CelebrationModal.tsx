@@ -1,59 +1,109 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Sparkles } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
-import { ItemPreview } from "@/components/cat/ItemPreview";
-import { CharacterAvatar } from "@/components/cat/CharacterAvatar";
-import { WorldStage } from "@/components/cat/WorldStage";
+import { PixelCharacter, PixelItem, PixelScene } from "@/components/pixel/PixelArt";
 import { useAppState, type Unlock } from "@/store/AppStateProvider";
-import { STAGES, getCharacterSafe, getItemSafe, getStageSafe, isKnownCharacter, isKnownStage } from "@/data/catalog";
-import { conditionLabel } from "@/lib/unlock";
+import { LIBRARY_SCENE_ID, REGIONS, STAGES, getCharacterSafe, getItemSafe, getStageSafe, isKnownCharacter, isKnownStage } from "@/data/catalog";
+import { conditionLabel } from "@/lib/progress";
+import { josa } from "@/lib/josa";
+import { RARITY } from "@/components/tabs/Wardrobe";
 
-const CONFETTI = ["#F56565", "#F6AD55", "#F6E05E", "#68D391", "#63B3ED", "#B794F4", "#F687B3"];
-const KIND_LABEL: Record<Unlock["kind"], string> = { item: "새 아이템", character: "새 친구", stage: "도서관 복원" };
+const CONFETTI = ["#E05A4F", "#F28C38", "#F9D56E", "#5FAE84", "#4FA3D1", "#9C7BD0", "#F7A1C4"];
+const KIND_LABEL: Record<Unlock["kind"], string> = {
+  item: "새 아이템",
+  character: "새 동물 사서",
+  stage: "도서관 복원",
+  recruit: "영입 가능",
+  map: "세계 지도",
+  region: "마을 복원",
+  pieces: "퍼즐 조각",
+  gift: "선물 도착",
+};
 
 function UnlockCard({ u }: { u: Unlock }) {
   let preview: ReactNode = null;
   let name = "";
   let sub = "";
-  if (u.kind === "item") {
-    const item = getItemSafe(u.id);
-    if (!item) return null;
-    preview = <ItemPreview itemId={item.id} className="h-full w-full" />;
-    name = item.name;
-    sub = `🔓 ${conditionLabel(item.condition)}`;
-  } else if (u.kind === "character") {
-    if (!isKnownCharacter(u.id)) return null;
-    const c = getCharacterSafe(u.id);
-    preview = <CharacterAvatar character={c} equipped={{}} happy className="h-full w-full" />;
-    name = c.name;
-    sub = c.description;
-  } else {
-    if (!isKnownStage(u.id)) return null;
-    const s = getStageSafe(u.id);
-    const upTo = STAGES.slice(0, STAGES.indexOf(s) + 1).map((x) => x.id);
-    preview = <WorldStage unlockedStageIds={upTo} />;
-    name = s.name;
-    sub = s.description;
+  switch (u.kind) {
+    case "item": {
+      const item = getItemSafe(u.id);
+      if (!item) return null;
+      preview = <PixelItem itemId={item.id} className="h-full w-full" />;
+      name = `${RARITY[item.rarity].label ? `[${RARITY[item.rarity].label}] ` : ""}${item.name}`;
+      sub = `🔓 ${conditionLabel(item.condition)}`;
+      break;
+    }
+    case "character": {
+      if (!isKnownCharacter(u.id)) return null;
+      const c = getCharacterSafe(u.id);
+      preview = <PixelCharacter character={c} equipped={{}} happy className="h-full w-full" />;
+      name = c.name;
+      sub = c.description;
+      break;
+    }
+    case "stage": {
+      if (!isKnownStage(u.id)) return null;
+      const s = getStageSafe(u.id);
+      preview = <PixelScene sceneId={LIBRARY_SCENE_ID} level={s.coloredGroups} />;
+      name = `${s.name} ${s.percent}%`;
+      sub = s.description;
+      break;
+    }
+    case "region": {
+      const r = REGIONS.find((x) => x.id === u.id);
+      if (!r?.sceneId) return null;
+      preview = <PixelScene sceneId={r.sceneId} level={u.amount ?? 1} />;
+      name = `${r.name} ${(u.amount ?? 0) * 25}%`;
+      sub = "먹물로 마을에 색이 돌아왔어요!";
+      break;
+    }
+    case "recruit":
+      preview = <span className="text-4xl">🐾</span>;
+      name = "동물 사서 영입!";
+      sub = "🧩 도감에서 함께할 종족을 골라요";
+      break;
+    case "map":
+      preview = <span className="text-4xl">🗺️</span>;
+      name = "세계 지도가 열렸어요!";
+      sub = "먹물 마을이 색을 기다리고 있어요";
+      break;
+    case "pieces":
+      preview = <span className="text-4xl">🧩</span>;
+      name = `퍼즐 조각 +${u.amount ?? 1}`;
+      sub = "비밀 책장 퍼즐이 맞춰지고 있어요";
+      break;
+    case "gift":
+      preview = <span className="text-4xl">🎁</span>;
+      name = `별사탕 ${u.amount ?? 0}개`;
+      sub = `${josa(u.from ?? "부모님", "이", "가")} 보낸 선물이에요!`;
+      break;
   }
   return (
-    <li className="flex flex-col items-center gap-1 rounded-2xl border-2 border-amber-200 bg-amber-50 p-2">
-      <span className="self-start rounded-full bg-amber-400 px-2 text-[10px] font-bold text-white">{KIND_LABEL[u.kind]}</span>
-      <div className="relative h-20 w-full overflow-hidden rounded-xl bg-white">{preview}</div>
-      <span className="text-sm font-bold text-slate-700">{name}</span>
-      <span className="text-center text-[11px] leading-snug text-amber-700">{sub}</span>
+    <li className="px-box flex flex-col items-center gap-1 bg-[#FFF1B3] p-2">
+      <span className="px-chip self-start bg-[#F7A65A] px-1.5 text-[10px] font-bold">{KIND_LABEL[u.kind]}</span>
+      <div className="relative flex h-20 w-full items-center justify-center overflow-hidden bg-white">{preview}</div>
+      <span className="text-center text-[13px] font-bold">{name}</span>
+      <span className="text-center text-[10px] leading-snug text-ink/70">{sub}</span>
     </li>
   );
 }
 
-/** 해금 축하 팝업 (아이템 · 캐릭터 · 세계관 단계) */
-export function CelebrationModal() {
+/** 해금 축하 팝업 (지금 플레이 중인 프로필 것만) */
+export function CelebrationModal({ onGoCollection }: { onGoCollection: () => void }) {
   const { celebration, dismissCelebration, equipMany, selectCharacter } = useAppState();
-  const open = celebration.length > 0;
-  const itemIds = celebration.filter((u) => u.kind === "item").map((u) => u.id);
-  const newFriend = celebration.filter((u) => u.kind === "character" && isKnownCharacter(u.id)).at(-1);
-  const onlyStage = celebration.every((u) => u.kind === "stage");
+  // 같은 종류 조각은 하나로 합쳐 보여줌
+  const list = celebration.reduce<Unlock[]>((acc, u) => {
+    const same = u.kind === "pieces" ? acc.find((x) => x.kind === "pieces") : undefined;
+    if (same) same.amount = (same.amount ?? 0) + (u.amount ?? 0);
+    else acc.push({ ...u });
+    return acc;
+  }, []);
+  const open = list.length > 0;
+  const itemIds = list.filter((u) => u.kind === "item").map((u) => u.id);
+  const newFriend = list.filter((u) => u.kind === "character" && isKnownCharacter(u.id)).at(-1);
+  const toCollection = list.some((u) => u.kind === "recruit" || u.kind === "map");
+  const onlyStage = list.every((u) => u.kind === "stage" || u.kind === "region");
 
   return (
     <Modal open={open} onClose={dismissCelebration} label="새로운 선물" z="z-[60]" className="max-h-[90dvh] overflow-y-auto">
@@ -61,38 +111,34 @@ export function CelebrationModal() {
         {Array.from({ length: 24 }).map((_, i) => (
           <span
             key={i}
-            className="anim-confetti absolute top-0 block h-2.5 w-1.5 rounded-sm"
+            className="anim-confetti absolute top-0 block h-2 w-2"
             style={{ left: `${(i * 37) % 100}%`, background: CONFETTI[i % CONFETTI.length], animationDelay: `${(i % 8) * 120}ms` }}
           />
         ))}
       </div>
 
       <div className="relative flex flex-col items-center gap-3 text-center">
-        <div className="anim-wiggle text-5xl">🎉</div>
-        <h2 className="flex items-center gap-1 text-xl font-bold text-orange-600">
-          <Sparkles size={20} /> {onlyStage ? "도서관이 다시 빛나요!" : "새로운 선물이 도착했어요!"}
-        </h2>
-        <p className="text-sm text-slate-500">책을 열심히 읽은 선물이에요</p>
-
-        <ul className={`grid w-full gap-2 ${celebration.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
-          {celebration.map((u) => (
+        <div className="anim-wiggle text-5xl">{onlyStage ? "🌈" : "🎉"}</div>
+        <h2 className="text-lg font-bold text-[#D9682B]">{onlyStage ? "잃어버린 색깔이 돌아왔어요!" : "새로운 선물이 도착했어요!"}</h2>
+        <ul className={`grid w-full gap-3 p-1 ${list.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+          {list.map((u) => (
             <UnlockCard key={`${u.kind}:${u.id}`} u={u} />
           ))}
         </ul>
-
-        <div className="mt-1 grid w-full grid-cols-2 gap-2">
-          <button onClick={dismissCelebration} className="rounded-2xl bg-slate-100 py-2.5 font-bold text-slate-600">
-            {itemIds.length || newFriend ? "나중에" : "닫기"}
+        <div className="mt-1 grid w-full grid-cols-2 gap-3 px-1">
+          <button onClick={dismissCelebration} className="px-btn bg-white py-2.5 text-sm font-bold">
+            {itemIds.length || newFriend || toCollection ? "나중에" : "닫기"}
           </button>
           <button
             onClick={() => {
               if (itemIds.length) equipMany(itemIds);
               if (newFriend) selectCharacter(newFriend.id);
               dismissCelebration();
+              if (toCollection && !itemIds.length && !newFriend) onGoCollection();
             }}
-            className="rounded-2xl bg-orange-500 py-2.5 font-bold text-white shadow-lg shadow-orange-200"
+            className="px-btn bg-[#F7A65A] py-2.5 text-sm font-bold"
           >
-            {newFriend ? "같이 놀기" : itemIds.length ? "바로 입어보기" : "멋져요!"}
+            {newFriend ? "같이 놀기" : itemIds.length ? "바로 입어보기" : toCollection ? "🧩 도감 보기" : "멋져요!"}
           </button>
         </div>
       </div>

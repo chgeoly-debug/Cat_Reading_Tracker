@@ -1,19 +1,18 @@
 "use client";
 
-import { BookPlus, Library, Shirt, type LucideIcon } from "lucide-react";
+export type TabId = "write" | "wardrobe" | "collection" | "shelf";
 
-export type TabId = "write" | "wardrobe" | "shelf";
-
-const TABS: { id: TabId; label: string; Icon: LucideIcon }[] = [
-  { id: "write", label: "책 기록하기", Icon: BookPlus },
-  { id: "wardrobe", label: "고양이 옷장", Icon: Shirt },
-  { id: "shelf", label: "내 책장", Icon: Library },
+const TABS: { id: TabId; label: string; emoji: string }[] = [
+  { id: "write", label: "기록", emoji: "📖" },
+  { id: "wardrobe", label: "옷장", emoji: "👕" },
+  { id: "collection", label: "도감", emoji: "🧩" },
+  { id: "shelf", label: "책장", emoji: "📜" },
 ];
 
-export function TabBar({ tab, onChange, badge }: { tab: TabId; onChange: (t: TabId) => void; badge?: Partial<Record<TabId, number>> }) {
+export function TabBar({ tab, onChange, badge }: { tab: TabId; onChange: (t: TabId) => void; badge?: Partial<Record<TabId, number | string>> }) {
   return (
-    <nav role="tablist" className="grid grid-cols-3 gap-1 rounded-2xl bg-orange-100/70 p-1">
-      {TABS.map(({ id, label, Icon }) => {
+    <nav role="tablist" className="grid grid-cols-4 gap-2.5 px-1">
+      {TABS.map(({ id, label, emoji }) => {
         const on = id === tab;
         return (
           <button
@@ -21,15 +20,11 @@ export function TabBar({ tab, onChange, badge }: { tab: TabId; onChange: (t: Tab
             role="tab"
             aria-selected={on}
             onClick={() => onChange(id)}
-            className={`relative flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-bold transition ${
-              on ? "bg-white text-orange-600 shadow-sm" : "text-orange-900/50 hover:text-orange-700"
-            }`}
+            className={`px-btn relative flex items-center justify-center gap-1 py-2 text-sm font-bold ${on ? "bg-[#F7A65A] text-ink" : "bg-paper text-ink/60"}`}
           >
-            <Icon size={17} />
+            <span>{emoji}</span>
             {label}
-            {!!badge?.[id] && (
-              <span className="absolute right-1.5 top-1 rounded-full bg-amber-400 px-1.5 text-[10px] leading-4 text-white">{badge[id]}</span>
-            )}
+            {!!badge?.[id] && <span className="px-chip absolute -right-1 -top-2 bg-[#E05A4F] px-1 text-[10px] leading-4 text-white">{badge[id]}</span>}
           </button>
         );
       })}

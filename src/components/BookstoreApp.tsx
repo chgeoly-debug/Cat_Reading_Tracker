@@ -1,53 +1,108 @@
 "use client";
 
 import { useState } from "react";
-import { CatStage } from "@/components/cat/CatStage";
+import { CandySheet } from "@/components/CandySheet";
 import { CelebrationModal } from "@/components/CelebrationModal";
+import { Onboarding } from "@/components/profile/Onboarding";
+import { ProfileSwitcher } from "@/components/profile/ProfileSwitcher";
 import { ParentPanel } from "@/components/parent/ParentPanel";
 import { PinModal } from "@/components/parent/PinModal";
+import { TopStage } from "@/components/stage/TopStage";
 import { BookForm } from "@/components/tabs/BookForm";
 import { Bookshelf } from "@/components/tabs/Bookshelf";
+import { Collection } from "@/components/tabs/Collection";
 import { TabBar, type TabId } from "@/components/tabs/TabBar";
 import { Wardrobe } from "@/components/tabs/Wardrobe";
 import { useAppState } from "@/store/AppStateProvider";
+import type { UserState } from "@/lib/types";
+
+/** PIN 을 입력한 뒤 할 일 */
+type PinIntent = { kind: "parent" } | { kind: "switch"; id: string } | { kind: "add" };
 
 export function BookstoreApp() {
-  const { books } = useAppState();
+  const { profile, books, progress, switchProfile, setupProfile, addProfile, isParentUnlocked, unlockParent } = useAppState();
   const [tab, setTab] = useState<TabId>("write");
-  const [pinOpen, setPinOpen] = useState(false);
+  const [pin, setPin] = useState<PinIntent | null>(null);
   const [parentMode, setParentMode] = useState(false);
+  const [profilesOpen, setProfilesOpen] = useState(false);
+  const [candyOpen, setCandyOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   const pending = books.filter((b) => b.status === "PENDING").length;
+  const needsSetup = profile.selectedTribe === null;
+
+  /** 부모 권한이 필요한 일: 최근에 PIN 을 입력했으면 바로, 아니면 PIN 먼저 */
+  function withParent(intent: PinIntent) {
+    if (isParentUnlocked()) run(intent);
+    else setPin(intent);
+  }
+  function run(intent: PinIntent) {
+    if (intent.kind === "parent") setParentMode(true);
+    if (intent.kind === "switch") switchProfile(intent.id);
+    if (intent.kind === "add") setAdding(true);
+  }
+  function pick(p: UserState) {
+    setProfilesOpen(false);
+    if (p.childProfileId === profile.childProfileId) return;
+    if (p.profileType === "parent") withParent({ kind: "switch", id: p.childProfileId });
+    else switchProfile(p.childProfileId);
+  }
 
   return (
-    <main className="mx-auto flex h-dvh max-w-2xl flex-col overflow-hidden bg-[#FFF8EF] shadow-xl sm:border-x sm:border-orange-100">
-      {/* 상단 40%: 고양이 */}
-      <CatStage onParentMode={() => setPinOpen(true)} />
+    <main className="mx-auto flex h-dvh max-w-2xl flex-col overflow-hidden bg-cream sm:border-x-4 sm:border-ink">
+      {/* 상단 40%: 파트너의 방 */}
+      <TopStage onProfiles={() => setProfilesOpen(true)} onCandy={() => setCandyOpen(true)} onParentMode={() => withParent({ kind: "parent" })} />
 
       {/* 하단 60%: 탭 */}
-      <section className="relative -mt-4 flex min-h-0 flex-1 flex-col rounded-t-3xl bg-[#FFF8EF] shadow-[0_-6px_20px_rgba(0,0,0,0.06)]">
+      <section className="relative flex min-h-0 flex-1 flex-col border-t-4 border-ink bg-cream">
         <div className="px-4 pt-4">
-          <TabBar tab={tab} onChange={setTab} badge={{ shelf: pending }} />
+          <TabBar tab={tab} onChange={setTab} badge={{ shelf: pending, collection: progress.recruitAvailable ? "!" : undefined }} />
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-4" key={tab}>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-10 pt-5" key={`${tab}:${profile.childProfileId}`}>
           <div className="anim-fade">
             {tab === "write" && <BookForm onDone={() => setTab("shelf")} />}
             {tab === "wardrobe" && <Wardrobe />}
+            {tab === "collection" && <Collection />}
             {tab === "shelf" && <Bookshelf onWrite={() => setTab("write")} />}
           </div>
         </div>
       </section>
 
+      <ProfileSwitcher open={profilesOpen} onClose={() => setProfilesOpen(false)} onPick={pick} onAdd={() => (setProfilesOpen(false), withParent({ kind: "add" }))} />
+      <CandySheet open={candyOpen} onClose={() => setCandyOpen(false)} />
       <PinModal
-        open={pinOpen}
-        onClose={() => setPinOpen(false)}
+        open={pin !== null}
+        onClose={() => setPin(null)}
         onSuccess={() => {
-          setPinOpen(false);
-          setParentMode(true);
+          unlockParent();
+          if (pin) run(pin);
+          setPin(null);
         }}
       />
-      {parentMode && <ParentPanel onExit={() => setParentMode(false)} />}
-      <CelebrationModal />
+      {parentMode && <ParentPanel onExit={() => setParentMode(false)} onAddProfile={() => setAdding(true)} />}
+
+      {/* 처음 실행: 이름 + 종족 고르기 (닫을 수 없음) */}
+      <Onboarding
+        open={needsSetup && !parentMode && pin === null}
+        mode="setup"
+        defaultName={profile.name}
+        onDone={({ name, tribe }) => setupProfile(name, tribe)}
+        onRestore={() => setPin({ kind: "parent" })}
+      />
+      {/* 가족 추가 */}
+      <Onboarding
+        open={adding}
+        mode="add"
+        defaultName=""
+        onCancel={() => setAdding(false)}
+        onDone={(v) => {
+          addProfile(v);
+          setAdding(false);
+          setParentMode(false);
+        }}
+      />
+      {/* 축하 팝업은 부모 대시보드·온보딩이 닫힌 뒤에 */}
+      {!needsSetup && !parentMode && !adding && <CelebrationModal onGoCollection={() => setTab("collection")} />}
     </main>
   );
 }

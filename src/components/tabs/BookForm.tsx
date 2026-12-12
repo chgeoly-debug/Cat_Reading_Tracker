@@ -1,27 +1,29 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Send, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { useAppState } from "@/store/AppStateProvider";
 import { GENRES } from "@/lib/genres";
 import type { Genre, Rating } from "@/lib/types";
 
 const RATING_TEXT = ["", "음… 별로였어", "조금 재미있었어", "재미있었어!", "정말 재미있었어!", "최고의 책이야!!"];
 
+/** 📖 기록: 책 제목 · 5개 분야 · 별점 → [다 읽었어요!] */
 export function BookForm({ onDone }: { onDone: () => void }) {
-  const { addBook } = useAppState();
+  const { addBook, profile } = useAppState();
   const [title, setTitle] = useState("");
   const [genre, setGenre] = useState<Genre | null>(null);
   const [rating, setRating] = useState<Rating | 0>(0);
-  const [done, setDone] = useState<string | null>(null);
+  const [done, setDone] = useState<{ title: string; auto: boolean; rewarded: boolean } | null>(null);
 
   const canSubmit = title.trim().length > 0 && genre !== null && rating > 0;
+  const isParent = profile.profileType === "parent";
 
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!canSubmit || !genre || !rating) return;
-    addBook({ title, genre, rating });
-    setDone(title.trim());
+    const r = addBook({ title, genre, rating });
+    setDone({ title: title.trim(), auto: r.autoApproved, rewarded: r.rewarded });
     setTitle("");
     setGenre(null);
     setRating(0);
@@ -29,22 +31,34 @@ export function BookForm({ onDone }: { onDone: () => void }) {
 
   if (done) {
     return (
-      <div className="flex flex-col items-center gap-3 py-8 text-center">
-        <div className="anim-pop text-5xl">📮</div>
-        <p className="text-lg font-bold text-slate-700">
-          『{done}』 기록 완료!
+      <div className="flex flex-col items-center gap-3 py-6 text-center">
+        <div className="anim-pop text-5xl">{done.auto ? "✅" : "📮"}</div>
+        <p className="text-lg font-bold">『{done.title}』 기록 완료!</p>
+        <p className="text-sm leading-relaxed text-ink/70">
+          {done.auto ? (
+            done.rewarded ? (
+              <>부모 플레이어 책은 바로 승인돼요. 오늘의 보상을 받았어요! 🍬</>
+            ) : (
+              <>
+                기록은 저장됐어요. 부모 플레이어 보상은 하루 1권이라
+                <br />
+                내일 또 읽으면 보상을 받을 수 있어요!
+              </>
+            )
+          ) : (
+            <>
+              부모님이 확인하면 ⏳ 가 ✅ 로 바뀌고
+              <br />
+              도서관에 색이 돌아와요!
+            </>
+          )}
         </p>
-        <p className="text-sm text-slate-500">
-          부모님이 확인하면 ⏳ 가 ✅ 로 바뀌고
-          <br />
-          새 아이템을 받을 수도 있어요!
-        </p>
-        <div className="mt-2 flex gap-2">
-          <button onClick={() => setDone(null)} className="rounded-full bg-orange-500 px-4 py-2 font-bold text-white shadow active:scale-95">
+        <div className="mt-2 flex gap-3">
+          <button onClick={() => setDone(null)} className="px-btn bg-[#F7A65A] px-4 py-2 text-sm font-bold">
             한 권 더 기록하기
           </button>
-          <button onClick={onDone} className="rounded-full bg-slate-100 px-4 py-2 font-bold text-slate-600 active:scale-95">
-            내 책장 보기
+          <button onClick={onDone} className="px-btn bg-white px-4 py-2 text-sm font-bold">
+            📜 책장 보기
           </button>
         </div>
       </div>
@@ -52,21 +66,21 @@ export function BookForm({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5">
+    <form onSubmit={submit} className="flex flex-col gap-5 px-1">
       <label className="flex flex-col gap-2">
-        <span className="font-bold text-slate-700">📕 어떤 책을 읽었나요?</span>
+        <span className="font-bold">📕 어떤 책을 읽었나요?</span>
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           maxLength={40}
           placeholder="책 제목을 적어 주세요"
-          className="rounded-2xl border-2 border-orange-200 bg-white px-4 py-3 text-base outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+          className="px-box bg-white px-3 py-3 text-base outline-none focus:bg-[#FFF1B3]/40"
         />
       </label>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 font-bold text-slate-700">🗂️ 어떤 분야의 책인가요?</legend>
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+        <legend className="mb-2 font-bold">🗂️ 어떤 분야의 책인가요?</legend>
+        <div className="grid grid-cols-5 gap-2.5">
           {GENRES.map((g) => {
             const on = genre === g.id;
             return (
@@ -75,12 +89,10 @@ export function BookForm({ onDone }: { onDone: () => void }) {
                 key={g.id}
                 onClick={() => setGenre(g.id)}
                 aria-pressed={on}
-                className={`flex flex-col items-center gap-0.5 rounded-2xl border-2 px-1 py-2 text-xs font-bold transition active:scale-95 ${
-                  on ? `${g.chip} border-current shadow-md` : "border-slate-100 bg-white text-slate-500 hover:border-slate-200"
-                }`}
+                className={`px-btn flex flex-col items-center gap-0.5 px-0.5 py-2 text-[11px] font-bold ${on ? "bg-[#FFF1B3]" : "bg-white text-ink/70"}`}
               >
                 <span className="text-2xl">{g.emoji}</span>
-                {g.label}
+                {g.short}
               </button>
             );
           })}
@@ -88,24 +100,21 @@ export function BookForm({ onDone }: { onDone: () => void }) {
       </fieldset>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 font-bold text-slate-700">⭐ 얼마나 재미있었나요?</legend>
+        <legend className="mb-2 font-bold">⭐ 얼마나 재미있었나요?</legend>
         <div className="flex items-center gap-1">
           {([1, 2, 3, 4, 5] as Rating[]).map((n) => (
-            <button type="button" key={n} onClick={() => setRating(n)} aria-label={`${n}점`} className="p-0.5 transition active:scale-90">
-              <Star size={34} className={n <= rating ? "fill-amber-400 text-amber-400" : "text-slate-200"} strokeWidth={1.5} />
+            <button type="button" key={n} onClick={() => setRating(n)} aria-label={`${n}점`} className="p-0.5 active:translate-y-0.5">
+              <Star size={32} className={n <= rating ? "fill-[#F9D56E] text-ink" : "text-ink/25"} strokeWidth={2} />
             </button>
           ))}
-          <span className="ml-2 text-sm font-bold text-amber-600">{RATING_TEXT[rating]}</span>
+          <span className="ml-2 text-sm font-bold text-[#D9682B]">{RATING_TEXT[rating]}</span>
         </div>
       </fieldset>
 
-      <button
-        type="submit"
-        disabled={!canSubmit}
-        className="flex items-center justify-center gap-2 rounded-2xl bg-orange-500 py-3.5 text-lg font-bold text-white shadow-lg shadow-orange-200 transition active:scale-[.98] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"
-      >
-        <Send size={18} /> 부모님께 확인 요청하기
+      <button type="submit" disabled={!canSubmit} className="px-btn bg-[#F7A65A] py-3.5 text-lg font-bold">
+        📚 다 읽었어요!
       </button>
+      {isParent && <p className="-mt-2 text-center text-[11px] text-ink/60">부모 플레이어 책은 바로 승인돼요 (보상은 하루 1권)</p>}
     </form>
   );
 }

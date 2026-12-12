@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import { X } from "lucide-react";
 
+/** 도트 테두리 대화상자. dismissable=false 면 바깥·ESC·닫기 버튼으로 닫히지 않음 (온보딩) */
 export function Modal({
   open,
   onClose,
@@ -10,6 +11,7 @@ export function Modal({
   className = "",
   z = "z-40",
   label,
+  dismissable = true,
 }: {
   open: boolean;
   onClose: () => void;
@@ -17,27 +19,30 @@ export function Modal({
   className?: string;
   z?: string;
   label: string;
+  dismissable?: boolean;
 }) {
   useEffect(() => {
-    if (!open) return;
+    if (!open || !dismissable) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, onClose, dismissable]);
 
   if (!open) return null;
   return (
-    <div className={`fixed inset-0 ${z} flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm`} onClick={onClose}>
+    <div className={`fixed inset-0 ${z} flex items-center justify-center bg-[#1E1A1C]/60 p-5`} onClick={dismissable ? onClose : undefined}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={label}
         onClick={(e) => e.stopPropagation()}
-        className={`anim-pop relative w-full max-w-sm rounded-3xl bg-white p-5 shadow-2xl ${className}`}
+        className={`px-box anim-pop relative w-full max-w-sm bg-paper p-5 ${className}`}
       >
-        <button onClick={onClose} aria-label="닫기" className="absolute right-3 top-3 rounded-full p-1.5 text-slate-400 hover:bg-slate-100">
-          <X size={20} />
-        </button>
+        {dismissable && (
+          <button onClick={onClose} aria-label="닫기" className="absolute right-2 top-2 p-1.5 text-ink/60 hover:text-ink">
+            <X size={20} />
+          </button>
+        )}
         {children}
       </div>
     </div>

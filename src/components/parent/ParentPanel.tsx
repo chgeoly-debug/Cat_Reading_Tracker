@@ -1,70 +1,112 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Check, LogOut, RotateCcw, ShieldCheck } from "lucide-react";
+import { Check, LogOut, Pencil, RotateCcw, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { useAppState } from "@/store/AppStateProvider";
 import { GENRE_META } from "@/lib/genres";
+import { PRAISE_BONUS } from "@/data/catalog";
+import { currentStage, resolvePartner, type ProfileProgress } from "@/lib/progress";
+import type { BookRecord, UserState } from "@/lib/types";
 import { StatusBadge, Stars, formatDate } from "@/components/tabs/Bookshelf";
+import { TribeBadge, profileEmoji } from "@/components/profile/TribeBadge";
 import { BackupSection } from "./BackupSection";
 import { CloudSection } from "./CloudSection";
 
-/** 부모 승인 관리 화면 (전체 화면 오버레이) */
-export function ParentPanel({ onExit }: { onExit: () => void }) {
-  const { state, books, stats, cloud, stage, partner, approveBook, rejectBook, changePin, resetAll } = useAppState();
-  const pending = books.filter((b) => b.status === "PENDING").sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  const history = books
-    .filter((b) => b.status !== "PENDING" && b.reviewedAt)
-    .sort((a, b) => (b.reviewedAt ?? "").localeCompare(a.reviewedAt ?? ""))
-    .slice(0, 10);
+type Entry = { profile: UserState; book: BookRecord };
+
+/** 부모 대시보드 (전체 화면 오버레이): [전체] [첫째] [둘째] 필터 · 승인 · 칭찬 보너스 · 가족 관리 */
+export function ParentPanel({ onExit, onAddProfile }: { onExit: () => void; onAddProfile: () => void }) {
+  const { profiles, worldProgress, cloud, approveBook, rejectBook, changePin, resetAll, renameProfile, deleteProfile, lockParent } = useAppState();
+  const kids = profiles.filter((p) => p.profileType === "child");
+  const [filter, setFilter] = useState<string>("all");
+
+  const inFilter = (p: UserState) => filter === "all" || p.childProfileId === filter;
+  const entries: Entry[] = profiles.filter(inFilter).flatMap((p) => p.books.filter((b) => !b.deletedAt).map((book) => ({ profile: p, book })));
+  const pending = entries.filter((e) => e.book.status === "PENDING").sort((a, b) => a.book.createdAt.localeCompare(b.book.createdAt));
+  const history = entries
+    .filter((e) => e.book.status !== "PENDING" && e.book.reviewedAt)
+    .sort((a, b) => (b.book.reviewedAt ?? "").localeCompare(a.book.reviewedAt ?? ""))
+    .slice(0, 12);
+  const pendingOf = (id: string) => profiles.find((p) => p.childProfileId === id)?.books.filter((b) => b.status === "PENDING" && !b.deletedAt).length ?? 0;
+
+  const exit = () => {
+    lockParent();
+    onExit();
+  };
+
+  const tabs = [
+    { id: "all", label: "전체", n: kids.reduce((s, k) => s + pendingOf(k.childProfileId), 0) },
+    ...kids.map((k) => ({ id: k.childProfileId, label: `${profileEmoji(k)} ${k.name}`, n: pendingOf(k.childProfileId) })),
+  ];
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-center bg-slate-900/40 backdrop-blur-sm">
-      <div className="anim-slide-up flex h-full w-full max-w-md flex-col bg-slate-50 shadow-2xl">
-        <header className="flex items-center justify-between bg-indigo-600 px-4 py-3 text-white">
+    <div className="fixed inset-0 z-40 flex justify-center bg-[#1E1A1C]/60">
+      <div className="anim-slide-up flex h-full w-full max-w-md flex-col bg-[#F4EFE6]">
+        <header className="flex items-center justify-between bg-[#3D4F8A] px-4 py-3 text-white">
           <h2 className="flex items-center gap-2 text-lg font-bold">
-            <ShieldCheck size={20} /> 부모님 확인 모드
+            <ShieldCheck size={20} /> 부모 대시보드
           </h2>
-          <button onClick={onExit} className="flex items-center gap-1 rounded-full bg-white/15 px-3 py-1.5 text-sm font-bold hover:bg-white/25">
+          <button onClick={exit} className="px-btn flex items-center gap-1 bg-white px-3 py-1.5 text-sm font-bold text-ink">
             <LogOut size={15} /> 나가기
           </button>
         </header>
 
         <div className="flex-1 space-y-6 overflow-y-auto p-4">
+          {/* 필터 탭 */}
+          <nav className="no-scrollbar -mx-1 flex gap-2.5 overflow-x-auto px-2 py-1" role="tablist" aria-label="아이 고르기">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={filter === t.id}
+                onClick={() => setFilter(t.id)}
+                className={`px-btn relative shrink-0 px-3 py-1.5 text-sm font-bold ${filter === t.id ? "bg-[#F7A65A]" : "bg-white text-ink/70"}`}
+              >
+                {t.label}
+                {t.n > 0 && <span className="px-chip ml-1 bg-[#E05A4F] px-1 text-[10px] text-white">{t.n}</span>}
+              </button>
+            ))}
+          </nav>
+
           <section>
-            <h3 className="mb-2 font-bold text-slate-700">
-              확인을 기다리는 책 <span className="text-indigo-600">{pending.length}</span>권
+            <h3 className="mb-2 font-bold">
+              확인을 기다리는 책 <span className="text-[#3D4F8A]">{pending.length}</span>권
             </h3>
             {pending.length === 0 ? (
-              <p className="rounded-2xl bg-white p-6 text-center text-sm text-slate-400">모든 기록을 확인했어요 👍</p>
+              <p className="px-box bg-white p-6 text-center text-sm text-ink/50">모든 기록을 확인했어요 👍</p>
             ) : (
-              <ul className="space-y-2">
-                {pending.map((b) => {
+              <ul className="space-y-4 px-1">
+                {pending.map(({ profile: p, book: b }) => {
                   const g = GENRE_META[b.genre];
                   return (
-                    <li key={b.id} className="rounded-2xl border border-slate-100 bg-white p-3 shadow-sm">
+                    <li key={`${p.childProfileId}:${b.id}`} className="px-box bg-white p-3">
+                      <div className="mb-2 flex items-center gap-1.5">
+                        <span className="text-sm font-bold">
+                          {profileEmoji(p)} {p.name}
+                        </span>
+                        <TribeBadge tribe={p.selectedTribe} />
+                      </div>
                       <div className="flex items-center gap-3">
-                        <div className={`flex h-11 w-9 shrink-0 items-center justify-center rounded-lg border text-lg ${g.chip}`}>{g.emoji}</div>
+                        <div className="px-chip flex h-11 w-9 shrink-0 items-center justify-center bg-[#F4EFE6] text-lg">{g.emoji}</div>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate font-bold text-slate-800">{b.title}</p>
-                          <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-400">
+                          <p className="truncate font-bold">{b.title}</p>
+                          <div className="mt-0.5 flex items-center gap-2 text-[11px] text-ink/50">
                             <span>{g.label}</span>
                             <Stars n={b.rating} />
                             <span>{formatDate(b.createdAt)} 기록</span>
                           </div>
+                          <p className="mt-0.5 text-[10px] text-ink/50">승인하면 함께할 파트너: {resolvePartner(p).name}</p>
                         </div>
                       </div>
-                      <div className="mt-3 grid grid-cols-2 gap-2">
-                        <button
-                          onClick={() => rejectBook(b.id)}
-                          className="flex items-center justify-center gap-1 rounded-xl bg-rose-50 py-2 text-sm font-bold text-rose-600 hover:bg-rose-100 active:scale-[.98]"
-                        >
-                          <RotateCcw size={15} /> 다시 읽기
+                      <div className="mt-3 grid grid-cols-2 gap-3">
+                        <button onClick={() => rejectBook(p.childProfileId, b.id)} className="px-btn flex items-center justify-center gap-1 bg-[#FFB4C2] py-2 text-sm font-bold">
+                          <RotateCcw size={14} /> 다시 읽기
                         </button>
-                        <button
-                          onClick={() => approveBook(b.id)}
-                          className="flex items-center justify-center gap-1 rounded-xl bg-emerald-500 py-2 text-sm font-bold text-white hover:bg-emerald-600 active:scale-[.98]"
-                        >
+                        <button onClick={() => approveBook(p.childProfileId, b.id)} className="px-btn flex items-center justify-center gap-1 bg-[#8FD3B0] py-2 text-sm font-bold">
                           <Check size={15} strokeWidth={3} /> 승인
+                        </button>
+                        <button onClick={() => approveBook(p.childProfileId, b.id, true)} className="px-btn col-span-2 bg-[#F9D56E] py-2 text-sm font-bold">
+                          🌟 칭찬 보너스 승인 (+별사탕 {PRAISE_BONUS}개)
                         </button>
                       </div>
                     </li>
@@ -76,25 +118,39 @@ export function ParentPanel({ onExit }: { onExit: () => void }) {
 
           {history.length > 0 && (
             <section>
-              <h3 className="mb-2 font-bold text-slate-700">최근 처리 내역</h3>
-              <ul className="divide-y divide-slate-100 rounded-2xl bg-white">
-                {history.map((b) => (
-                  <li key={b.id} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
-                    <span className="truncate text-slate-600">
-                      {GENRE_META[b.genre].emoji} {b.title}
+              <h3 className="mb-2 font-bold">최근 처리 내역</h3>
+              <ul className="px-box divide-y divide-dashed divide-ink/20 bg-white">
+                {history.map(({ profile: p, book: b }) => (
+                  <li key={`${p.childProfileId}:${b.id}`} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
+                    <span className="truncate">
+                      {profileEmoji(p)} {p.name} · {GENRE_META[b.genre].emoji} {b.title}
                     </span>
-                    <StatusBadge status={b.status} />
+                    <StatusBadge book={b} />
                   </li>
                 ))}
               </ul>
             </section>
           )}
 
-          <section className="rounded-2xl bg-white p-3 text-sm text-slate-600">
-            <h3 className="mb-1 font-bold text-slate-700">아이 독서 현황</h3>
-            승인된 책 총 {stats.total}권 · 보유 아이템 {state.ownedItemIds.length}개 · 친구 {state.unlockedCharacterIds.length}명 · 별사탕 {state.starCandies}개
-            <br />
-            도서관 단계: {stage.name} · 파트너: {partner.name}
+          {/* 가족 현황 & 관리 */}
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold">우리 가족</h3>
+              <button onClick={onAddProfile} className="px-btn flex items-center gap-1 bg-white px-2.5 py-1 text-xs font-bold">
+                <UserPlus size={14} /> 가족 추가
+              </button>
+            </div>
+            <ul className="space-y-3 px-1">
+              {profiles.map((p) => (
+                <FamilyRow
+                  key={p.childProfileId}
+                  p={p}
+                  progress={worldProgress.profiles[p.childProfileId]}
+                  onRename={renameProfile}
+                  onDelete={profiles.length > 1 ? deleteProfile : undefined}
+                />
+              ))}
+            </ul>
           </section>
 
           <CloudSection />
@@ -105,12 +161,12 @@ export function ParentPanel({ onExit }: { onExit: () => void }) {
             <button
               onClick={() => {
                 const where = cloud.email ? " 클라우드와 로그인한 모든 기기에서도 초기화돼요." : "";
-                if (confirm(`모든 독서 기록과 아이템, PIN을 처음 상태로 되돌릴까요? (샘플 데이터로 초기화)${where}`)) {
+                if (confirm(`가족 모두의 독서 기록과 아이템, PIN을 처음 상태로 되돌릴까요? (샘플 데이터로 초기화)${where}`)) {
                   resetAll();
-                  onExit();
+                  exit();
                 }
               }}
-              className="w-full rounded-xl border border-rose-200 py-2 text-sm font-bold text-rose-500 hover:bg-rose-50"
+              className="px-btn w-full bg-white py-2 text-sm font-bold text-[#B83A3A]"
             >
               데이터 전체 초기화
             </button>
@@ -118,6 +174,56 @@ export function ParentPanel({ onExit }: { onExit: () => void }) {
         </div>
       </div>
     </div>
+  );
+}
+
+function FamilyRow({
+  p,
+  progress,
+  onRename,
+  onDelete,
+}: {
+  p: UserState;
+  progress: ProfileProgress | undefined;
+  onRename: (id: string, name: string) => void;
+  onDelete?: (id: string) => void;
+}) {
+  const stage = currentStage(p.unlockedStageIds);
+  return (
+    <li className="px-box bg-white p-3 text-[12px]">
+      <div className="mb-1 flex items-center gap-1.5">
+        <span className="text-sm font-bold">
+          {profileEmoji(p)} {p.name}
+        </span>
+        {p.profileType === "parent" ? <span className="text-[10px] text-ink/60">부모 플레이어</span> : <TribeBadge tribe={p.selectedTribe} />}
+        <span className="ml-auto flex gap-1">
+          <button
+            onClick={() => {
+              const name = prompt("새 이름 (12자까지)", p.name);
+              if (name) onRename(p.childProfileId, name);
+            }}
+            aria-label={`${p.name} 이름 바꾸기`}
+            className="p-1 text-ink/50 hover:text-ink"
+          >
+            <Pencil size={14} />
+          </button>
+          {onDelete && (
+            <button
+              onClick={() => confirm(`'${p.name}' 프로필을 지울까요? (백업 파일을 먼저 저장해 두면 나중에 되돌릴 수 있어요)`) && onDelete(p.childProfileId)}
+              aria-label={`${p.name} 프로필 지우기`}
+              className="p-1 text-ink/40 hover:text-[#B83A3A]"
+            >
+              <Trash2 size={14} />
+            </button>
+          )}
+        </span>
+      </div>
+      <p className="leading-relaxed text-ink/70">
+        보상받은 책 {progress?.stats.total ?? 0}권 · 별사탕 {Math.max(0, progress?.starCandies ?? 0)}개 · 퍼즐 조각 {progress?.puzzlePieces ?? 0}개 · 먹물 {progress?.ink ?? 0}
+        <br />
+        도서관 {stage.percent}% · 아이템 {p.ownedItemIds.length}개 · 사서 {p.unlockedCharacterIds.length}명 · 파트너 {resolvePartner(p).name}
+      </p>
+    </li>
   );
 }
 
@@ -136,17 +242,17 @@ function PinChanger({ onSave }: { onSave: (pin: string) => void }) {
     setMsg({ ok: true, text: "PIN을 바꿨어요." });
   }
 
-  const input = "w-full rounded-xl border border-slate-200 px-3 py-2 tracking-[.4em] outline-none focus:border-indigo-400";
+  const input = "px-chip w-full bg-white px-3 py-2 tracking-[.4em] outline-none";
   return (
-    <form onSubmit={submit} className="space-y-2 rounded-2xl bg-white p-3">
-      <h3 className="font-bold text-slate-700">PIN 번호 바꾸기</h3>
-      <div className="grid grid-cols-2 gap-2">
+    <form onSubmit={submit} className="px-box space-y-3 bg-white p-3">
+      <h3 className="font-bold">PIN 번호 바꾸기</h3>
+      <div className="grid grid-cols-2 gap-3 px-0.5">
         <input value={a} onChange={(e) => setA(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" type="password" placeholder="새 PIN" className={input} />
         <input value={b} onChange={(e) => setB(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" type="password" placeholder="한 번 더" className={input} />
       </div>
       <div className="flex items-center justify-between">
-        <span className={`text-xs font-bold ${msg?.ok ? "text-emerald-600" : "text-rose-500"}`}>{msg?.text}</span>
-        <button type="submit" className="rounded-xl bg-indigo-600 px-4 py-1.5 text-sm font-bold text-white hover:bg-indigo-700">
+        <span className={`text-xs font-bold ${msg?.ok ? "text-[#3E7A4E]" : "text-[#B83A3A]"}`}>{msg?.text}</span>
+        <button type="submit" className="px-btn bg-[#D8C8F4] px-4 py-1.5 text-sm font-bold">
           저장
         </button>
       </div>

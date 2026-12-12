@@ -4,19 +4,27 @@
 // 화면과 로직에서는 아래의 *Safe 조회 함수만 사용하세요. (절대 throw 하지 않음)
 // ─────────────────────────────────────────────
 
-import type { CharacterDefinition, ItemDef, StageDefinition } from "../../lib/types";
+import type { CharacterDefinition, ItemDef, PuzzleDefinition, SceneDefinition, StageDefinition } from "../../lib/types";
 import { CHARACTERS, DEFAULT_CHARACTER_ID } from "./characters";
 import { ITEMS } from "./items";
-import { STAGES } from "./stages";
+import { PUZZLES } from "./puzzles";
+import { SCENES, STAGES } from "./stages";
 
 export { BACKGROUND_FRAME, CHARACTER_FRAME, ITEMS, SLOTS } from "./items";
 export { ANCHOR_PIVOTS, CHARACTERS, DEFAULT_CHARACTER_ID } from "./characters";
-export { STAGES, WORLD_BASE_ASSET } from "./stages";
-export { SHARED_SVG_DEFS, TOKENS } from "./tokens";
+export { LIBRARY_SCENE_ID, REGIONS, SCENES, STAGES, WORLD_MAP_CONDITION } from "./stages";
+export { PUZZLES } from "./puzzles";
+export { BOSSES, bossForWeek } from "./bosses";
+export { RECRUIT_MILESTONES, TRIBES, TRIBE_IDS, getTribeSafe, isTribeId } from "./tribes";
+export * from "./rewards";
+export { TIMELINE, type Milestone } from "./timeline";
+export { LINEART, PIXEL_PALETTE, SHARED_SVG_DEFS, TOKENS } from "./tokens";
 
 const ITEM_MAP = new Map(ITEMS.map((i) => [i.id, i]));
 const CHARACTER_MAP = new Map(CHARACTERS.map((c) => [c.id, c]));
 const STAGE_MAP = new Map(STAGES.map((s) => [s.id, s]));
+const PUZZLE_MAP = new Map(PUZZLES.map((p) => [p.id, p]));
+const SCENE_MAP = new Map(SCENES.map((s) => [s.id, s]));
 
 const warned = new Set<string>();
 function warnMissing(kind: string, id: unknown) {
@@ -59,4 +67,17 @@ export function getStageSafe(id: string | null | undefined): StageDefinition {
 
 export function isKnownStage(id: unknown): id is string {
   return typeof id === "string" && STAGE_MAP.has(id);
+}
+
+export function getPuzzleSafe(id: string | null | undefined): PuzzleDefinition | undefined {
+  const p = id ? PUZZLE_MAP.get(id) : undefined;
+  if (id && !p) warnMissing("퍼즐", id);
+  return p;
+}
+
+/** 장면 조회. 없으면 첫 장면(별빛 중앙 도서관) */
+export function getSceneSafe(id: string | null | undefined): SceneDefinition {
+  const s = id ? SCENE_MAP.get(id) : undefined;
+  if (id && !s) warnMissing("장면", id);
+  return s ?? SCENES[0];
 }

@@ -1,7 +1,8 @@
-import type { ItemDef, Slot } from "../../lib/types";
+import type { ItemDef, Rarity, Slot } from "../../lib/types";
 import { BACKGROUND_SVG } from "./art/backgrounds";
 import { FACE_SVG } from "./art/faces";
 import { HAT_SVG } from "./art/hats";
+import { LEGENDARY_SVG } from "./art/legendary";
 import { OUTFIT_SVG } from "./art/outfits";
 import { PROP_SVG } from "./art/props";
 
@@ -16,7 +17,7 @@ import { PROP_SVG } from "./art/props";
 export const CHARACTER_FRAME = "0 0 200 200";
 export const BACKGROUND_FRAME = "0 0 400 240";
 
-type Def = Omit<ItemDef, "asset" | "previewViewBox"> & { preview?: string };
+type Def = Omit<ItemDef, "asset" | "previewViewBox" | "rarity"> & { preview?: string; rarity?: Rarity };
 
 const DEFS: Def[] = [
   // ── 기본 & 누적 권수 ──────────────────────
@@ -53,13 +54,31 @@ const DEFS: Def[] = [
   { id: "outfit-bowtie", name: "멋쟁이 나비넥타이", slot: "outfit", condition: { type: "GENRE", genre: "ETC", count: 1 }, description: "어디든 갈 준비 완료", preview: "70 118 60 44" },
   { id: "prop-balloon", name: "둥실 풍선", slot: "prop", condition: { type: "GENRE", genre: "ETC", count: 2 }, description: "기분이 둥실둥실", preview: "118 16 70 176" },
   { id: "hat-party", name: "파티 고깔모자", slot: "hat", condition: { type: "GENRE", genre: "ETC", count: 3 }, description: "책 읽기 파티를 열자!", preview: "62 -14 80 76" },
+
+  // ── 전설: 비밀 책장 퍼즐 완성 보상 (puzzles.ts) ──
+  { id: "hat-starlight-crown", name: "별빛 왕관", slot: "hat", rarity: "legendary", condition: { type: "PUZZLE", puzzleId: "puzzle-crown" }, description: "첫 비밀 책장 퍼즐을 맞춘 사서의 왕관", preview: "46 0 108 66" },
+  { id: "prop-golden-quill", name: "황금 깃펜", slot: "prop", rarity: "legendary", condition: { type: "PUZZLE", puzzleId: "puzzle-quill" }, description: "잃어버린 이야기를 다시 써 내려가는 깃펜", preview: "130 40 66 156" },
+  { id: "outfit-starlight-cape", name: "별빛 사서 망토", slot: "outfit", rarity: "legendary", condition: { type: "PUZZLE", puzzleId: "puzzle-cape" }, description: "밤하늘을 담은 대사서의 망토", preview: "36 116 128 84" },
+
+  // ── 주말 특별: 주간 협동 보스 정화 보상 (bosses.ts) ──
+  { id: "prop-dust-plush", name: "먼지 뭉치 인형", slot: "prop", rarity: "special", condition: { type: "BOSS", order: 1 }, description: "정화된 먼지 뭉치가 보송보송 인형이 됐어요", preview: "120 124 76 72" },
+  { id: "hat-weekend-sunhat", name: "주말 밀짚모자", slot: "hat", rarity: "special", condition: { type: "BOSS", order: 2 }, description: "가족 나들이 가는 주말의 모자", preview: "32 12 136 58" },
+  { id: "outfit-picnic-apron", name: "피크닉 앞치마", slot: "outfit", rarity: "special", condition: { type: "BOSS", order: 3 }, description: "온 가족 책 소풍 준비 완료!", preview: "56 120 88 76" },
 ];
 
-const SVG_BY_ID: Record<string, string> = { ...BACKGROUND_SVG, ...HAT_SVG, ...FACE_SVG, ...OUTFIT_SVG, ...PROP_SVG };
+/** 원래 희귀도 (전설·특별은 위에서 지정) */
+const RARE = new Set(["bg-library", "hat-astronaut", "bg-castle", "outfit-wizard", "hat-crown"]);
 
-export const ITEMS: ItemDef[] = DEFS.map(({ preview, ...d }) => {
+const SVG_BY_ID: Record<string, string> = { ...BACKGROUND_SVG, ...HAT_SVG, ...FACE_SVG, ...OUTFIT_SVG, ...PROP_SVG, ...LEGENDARY_SVG };
+
+export const ITEMS: ItemDef[] = DEFS.map(({ preview, rarity, ...d }) => {
   const frame = d.slot === "background" ? BACKGROUND_FRAME : CHARACTER_FRAME;
-  return { ...d, asset: { viewBox: frame, svgContent: SVG_BY_ID[d.id] }, previewViewBox: preview ?? frame };
+  return {
+    ...d,
+    rarity: rarity ?? (RARE.has(d.id) ? "rare" : "common"),
+    asset: { viewBox: frame, svgContent: SVG_BY_ID[d.id] },
+    previewViewBox: preview ?? frame,
+  };
 });
 
 export const SLOTS: { id: Slot; label: string; emoji: string }[] = [
