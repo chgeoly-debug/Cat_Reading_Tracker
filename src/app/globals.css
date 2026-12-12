@@ -1,203 +1,276 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: var(--font-galmuri), "Apple SD Gothic Neo", sans-serif;
-  --font-sans: var(--font-galmuri), "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
-  /* 16비트 도트 UI 색 */
-  --color-ink: #3b2a20;
-  --color-paper: #fff4e0;
-  --color-cream: #ffe7c7;
-  --color-night: #28335c;
-  --color-dusk: #3d4f8a;
-  --color-star: #f9d56e;
-  --color-candy: #f7a1c4;
+  /* 깔끔한 산세리프 고딕: 기기에 있는 한글 고딕 폰트를 그대로 씀 (추가 다운로드 없음) */
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Segoe UI", system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  /* 카툰 스티커 UI 색 */
+  --color-ink: #2d2a3e;
+  --color-paper: #fff8ec;
+  --color-cream: #fff1de;
+  --color-night: #3b4ba8;
+  --color-dusk: #5468e0;
+  --color-star: #ffd43b;
+  --color-candy: #ff8fb8;
 }
 
 html,
 body {
-  background: #28335c;
+  background: #3b4ba8;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
 }
 
 body {
   font-family: var(--font-sans);
-  color: #3b2a20;
-  -webkit-font-smoothing: none;
-  font-smooth: never;
+  color: #2d2a3e;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
 }
 
-.font-bold,
-button {
-  font-family: var(--font-display);
-}
-
-/* ── 도트 테두리: 모서리가 계단처럼 깎인 2px 픽셀 박스 ───────── */
-.px-box {
-  --pxc: #3b2a20;
+/* ── 둥근 카툰 UI ─────────────────────────────
+   --ring : 테두리 색 (기본: 연한 네이비)
+   ui-card : 카드·패널·말풍선 (rounded-2xl + 부드러운 그림자)
+   ui-btn  : 누르는 버튼 (rounded-2xl + 아래쪽 입체 그림자, 누르면 쏙 들어감)
+   ui-chip : 작은 배지·진행 막대 틀 (알약 모양)
+   ──────────────────────────────────────────── */
+.ui-card {
+  --ring: rgb(45 42 62 / 0.14);
+  border: 2px solid var(--ring);
+  border-radius: 1rem;
   box-shadow:
-    0 -3px 0 0 var(--pxc),
-    0 3px 0 0 var(--pxc),
-    -3px 0 0 0 var(--pxc),
-    3px 0 0 0 var(--pxc);
+    0 2px 4px rgb(45 42 62 / 0.06),
+    0 8px 20px rgb(45 42 62 / 0.1);
 }
-.px-btn {
-  --pxc: #3b2a20;
+.ui-btn {
+  --ring: rgb(45 42 62 / 0.18);
+  border: 2px solid var(--ring);
+  border-radius: 1rem;
   box-shadow:
-    0 -3px 0 0 var(--pxc),
-    0 3px 0 0 var(--pxc),
-    -3px 0 0 0 var(--pxc),
-    3px 0 0 0 var(--pxc),
-    inset 0 -4px 0 0 rgb(0 0 0 / 0.18),
-    inset 0 3px 0 0 rgb(255 255 255 / 0.35);
-  transition: transform 60ms steps(1);
+    0 3px 0 rgb(45 42 62 / 0.16),
+    0 6px 14px rgb(45 42 62 / 0.12),
+    inset 0 2px 0 rgb(255 255 255 / 0.55);
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    filter 120ms ease;
 }
-.px-btn:active:not(:disabled) {
-  transform: translateY(2px);
+.ui-btn:hover:not(:disabled) {
+  filter: brightness(1.03);
+}
+.ui-btn:active:not(:disabled) {
+  transform: translateY(2px) scale(0.98);
   box-shadow:
-    0 -3px 0 0 var(--pxc),
-    0 3px 0 0 var(--pxc),
-    -3px 0 0 0 var(--pxc),
-    3px 0 0 0 var(--pxc),
-    inset 0 4px 0 0 rgb(0 0 0 / 0.18);
+    0 1px 0 rgb(45 42 62 / 0.16),
+    0 2px 6px rgb(45 42 62 / 0.12),
+    inset 0 2px 0 rgb(255 255 255 / 0.4);
 }
-.px-btn:disabled {
-  filter: grayscale(0.8);
+.ui-btn:focus-visible {
+  outline: 3px solid #3fa9f5;
+  outline-offset: 2px;
+}
+.ui-btn:disabled {
+  filter: grayscale(0.7);
   opacity: 0.55;
 }
-/* 안쪽 얇은 테두리 (칩) */
-.px-chip {
-  --pxc: #3b2a20;
-  box-shadow:
-    0 -2px 0 0 var(--pxc),
-    0 2px 0 0 var(--pxc),
-    -2px 0 0 0 var(--pxc),
-    2px 0 0 0 var(--pxc);
+.ui-chip {
+  --ring: rgb(45 42 62 / 0.16);
+  border: 1.5px solid var(--ring);
+  border-radius: 9999px;
+  overflow: hidden;
 }
-.px-img {
-  image-rendering: pixelated;
-}
-/* 진행 막대: 칸 단위 */
-.px-bar {
-  background-image: repeating-linear-gradient(90deg, transparent 0 6px, rgb(0 0 0 / 0.18) 6px 8px);
+/* 진행 막대: 반짝이는 줄무늬 */
+.ui-bar {
+  border-radius: 9999px;
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.45) 0 40%, transparent 40%);
 }
 
-/* ── 도트 캐릭터 애니메이션 (프레임 단위로 뚝뚝 끊어지게 steps) ─── */
-@keyframes px-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-1.6%); }
+/* ── 스티커 효과: 흰색 테두리 + 부드러운 그림자 ─────────── */
+.sticker {
+  filter: drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff) drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff)
+    drop-shadow(0 5px 6px rgb(45 42 62 / 0.28));
 }
-.anim-px-bob { animation: px-bob 1.1s steps(1, end) infinite; }
-
-@keyframes px-blink {
-  0%, 93% { opacity: 0; }
-  94%, 97% { opacity: 1; }
-  98%, 100% { opacity: 0; }
+.sticker-sm {
+  filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff)
+    drop-shadow(0 3px 3px rgb(45 42 62 / 0.22));
 }
-.anim-px-blink { animation: px-blink 4.2s steps(1, end) infinite; }
-
-@keyframes px-dance {
-  0% { transform: translateY(0) scaleX(1); }
-  15% { transform: translateY(-12%) scaleX(1); }
-  30% { transform: translateY(0) scaleX(-1); }
-  45% { transform: translateY(-12%) scaleX(-1); }
-  60% { transform: translateY(0) scaleX(1); }
-  75% { transform: translateY(-6%) scaleX(1); }
-  100% { transform: translateY(0) scaleX(1); }
+/* 잠긴 캐릭터: 어두운 실루엣 + 흰 테두리 */
+.sticker-dim {
+  filter: saturate(0) brightness(0.3) drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff);
+  opacity: 0.85;
 }
-.anim-px-dance { animation: px-dance 0.9s steps(2, end); transform-origin: 50% 100%; }
+/* 움직이지 않는 그림 (잠긴 그림·작은 카드) */
+.still *,
+.is-lineart * {
+  animation: none !important;
+}
+/* 흑백 선화일 때는 빛 효과를 숨김 */
+.is-lineart .glow {
+  display: none;
+}
 
-@keyframes px-munch {
+/* ── 캐릭터 몸 안쪽 애니메이션 (SVG 안의 class) ─────────── */
+svg .anim-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 4.6s ease-in-out infinite;
+}
+@keyframes blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+svg .anim-tail { animation: tail 2.4s ease-in-out infinite; }
+@keyframes tail {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-7deg); }
+}
+svg .anim-breathe { animation: breathe 2.8s ease-in-out infinite; }
+@keyframes breathe {
   0%, 100% { transform: scale(1, 1); }
-  25% { transform: scale(1.06, 0.94); }
-  50% { transform: scale(0.96, 1.04); }
+  50% { transform: scale(1.02, 0.985); }
+}
+svg .anim-wing { animation: wing 1.2s ease-in-out infinite; }
+@keyframes wing {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-9deg); }
+}
+svg .anim-glow { animation: glow 2.6s ease-in-out infinite; }
+@keyframes glow {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 0.6; }
+}
+svg .anim-balloon { animation: balloon 3s ease-in-out infinite; }
+@keyframes balloon {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-4px) rotate(2deg); }
+}
+
+/* ── 캐릭터 전체 애니메이션 ───────────────────── */
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2%); }
+}
+.anim-bob { animation: bob 2.2s ease-in-out infinite; }
+
+@keyframes dance {
+  0% { transform: translateY(0) scale(1, 1); }
+  12% { transform: translateY(0) scale(1.08, 0.9); }
+  30% { transform: translateY(-14%) scale(0.94, 1.08) rotate(-6deg); }
+  48% { transform: translateY(0) scale(1.06, 0.94) rotate(0deg); }
+  66% { transform: translateY(-8%) scale(0.97, 1.04) rotate(6deg); }
+  84% { transform: translateY(0) scale(1.03, 0.97); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+.anim-dance { animation: dance 0.9s cubic-bezier(0.3, 1.4, 0.6, 1); transform-origin: 50% 100%; }
+
+@keyframes munch {
+  0%, 100% { transform: scale(1, 1); }
+  25% { transform: scale(1.07, 0.93); }
+  50% { transform: scale(0.96, 1.05); }
   75% { transform: scale(1.06, 0.94); }
 }
-.anim-px-munch { animation: px-munch 0.8s steps(1, end); transform-origin: 50% 100%; }
+.anim-munch { animation: munch 0.8s ease-in-out; transform-origin: 50% 100%; }
 
 @keyframes candy-fly {
-  0% { transform: translate(0, 0) scale(1); opacity: 1; }
-  100% { transform: translate(var(--dx, -120px), var(--dy, -60px)) scale(0.6); opacity: 0; }
+  0% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+  100% { transform: translate(var(--dx, -120px), var(--dy, -60px)) scale(0.6) rotate(200deg); opacity: 0; }
 }
-.anim-candy-fly { animation: candy-fly 0.7s steps(7, end) forwards; }
+.anim-candy-fly { animation: candy-fly 0.7s cubic-bezier(0.4, 0, 0.6, 1) forwards; }
 
 @keyframes heart {
   0% { transform: translateY(0) scale(0.6); opacity: 0; }
   20% { opacity: 1; }
   100% { transform: translateY(-80px) scale(1.1); opacity: 0; }
 }
-.anim-heart { animation: heart 1.2s steps(8, end) forwards; opacity: 0; }
+.anim-heart { animation: heart 1.2s ease-out forwards; opacity: 0; }
 
 @keyframes twinkle {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.2; }
+  0%, 100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  50% { opacity: 0.35; transform: scale(0.7) rotate(20deg); }
 }
-.anim-twinkle { animation: twinkle 1.6s steps(2, end) infinite; }
+.anim-twinkle { animation: twinkle 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 
-/* 세계관 복원 연출: 단계가 오르면 빛이 한 번 쓸고 지나감 */
+/* ── 세계관 복원 연출 ─────────────────────────
+   새로 색이 돌아온 그룹: 가운데에서 원이 퍼지며 색이 '팡' 채워지고, 잠깐 더 선명하게 빛남 */
+@keyframes color-pop {
+  0% { clip-path: circle(0% at 50% 62%); filter: saturate(1.9) brightness(1.18); }
+  55% { clip-path: circle(75% at 50% 62%); filter: saturate(1.5) brightness(1.1); }
+  100% { clip-path: circle(130% at 50% 62%); filter: none; }
+}
+.anim-color-pop { animation: color-pop 1.3s cubic-bezier(0.25, 0.9, 0.3, 1) both; }
+
+@keyframes burst {
+  0% { transform: translate(0, 0) scale(0.2) rotate(0deg); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translate(var(--bx), var(--by)) scale(1) rotate(160deg); opacity: 0; }
+}
+.anim-burst { animation: burst 1.1s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+
 @keyframes restore {
   0% { opacity: 0; background-position: -60% 0; }
   20% { opacity: 1; }
   100% { opacity: 0; background-position: 160% 0; }
 }
 .anim-restore {
-  background: linear-gradient(100deg, transparent 30%, rgb(255 241 179 / 0.85) 50%, transparent 70%);
+  background: linear-gradient(100deg, transparent 30%, rgb(255 243 168 / 0.7) 50%, transparent 70%);
   background-size: 200% 100%;
-  animation: restore 1.8s steps(12, end) forwards;
+  animation: restore 1.6s ease-out forwards;
 }
 
 /* ── UI 애니메이션 ───────────────────────── */
 @keyframes pop {
   0% { transform: scale(0.6); opacity: 0; }
-  60% { transform: scale(1.06); opacity: 1; }
+  60% { transform: scale(1.08); opacity: 1; }
   100% { transform: scale(1); }
 }
-.anim-pop { animation: pop 0.3s steps(4, end); }
+.anim-pop { animation: pop 0.35s cubic-bezier(0.3, 1.4, 0.6, 1); }
 /* 말풍선: -translate-x-1/2 와 충돌하지 않도록 scale 속성 사용 */
 @keyframes bubble {
   0% { opacity: 0; scale: 0.6; }
   60% { opacity: 1; scale: 1.05; }
   100% { scale: 1; }
 }
-.anim-bubble { animation: bubble 0.3s steps(4, end); }
+.anim-bubble { animation: bubble 0.3s cubic-bezier(0.3, 1.4, 0.6, 1); }
 
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
   25%, 75% { transform: translateX(-5px); }
   50% { transform: translateX(5px); }
 }
-.anim-shake { animation: shake 0.36s steps(4, end); }
+.anim-shake { animation: shake 0.36s ease-in-out; }
 
 @keyframes fade {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
 }
-.anim-fade { animation: fade 0.25s steps(3, end); }
+.anim-fade { animation: fade 0.25s ease-out; }
 
 @keyframes slide-up {
   from { transform: translateY(40px); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
-.anim-slide-up { animation: slide-up 0.28s steps(4, end); }
+.anim-slide-up { animation: slide-up 0.28s cubic-bezier(0.2, 0.9, 0.3, 1); }
 
 @keyframes confetti {
   0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
   100% { transform: translateY(420px) rotate(540deg); opacity: 0; }
 }
-.anim-confetti { animation: confetti 1.8s steps(18, end) forwards; }
+.anim-confetti { animation: confetti 1.8s ease-in forwards; }
 
 @keyframes wiggle {
   0%, 100% { transform: rotate(0deg); }
   25% { transform: rotate(-12deg) scale(1.1); }
   75% { transform: rotate(12deg) scale(1.1); }
 }
-.anim-wiggle { animation: wiggle 0.8s steps(4, end) 2; }
+.anim-wiggle { animation: wiggle 0.8s ease-in-out 2; }
 
 @keyframes float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }
 }
-.anim-float { animation: float 1.4s steps(1, end) infinite; }
+.anim-float { animation: float 2s ease-in-out infinite; }
 
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }

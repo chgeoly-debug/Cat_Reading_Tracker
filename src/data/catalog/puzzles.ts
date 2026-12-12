@@ -16,15 +16,15 @@ function picture(bg: string, accent: string, itemId: string, box: string) {
     viewBox: "0 0 200 200",
     svgContent: `
       <rect width="200" height="200" fill="${bg}"/>
-      <path d="M0 150 H200 V200 H0 Z" fill="#8B5A2B"/>
-      ${[16, 46, 76, 106, 136, 166].map((bx, i) => `<rect x="${bx}" y="${118 - (i % 3) * 6}" width="18" height="${32 + (i % 3) * 6}" fill="${i % 2 ? accent : "#FFF4E0"}" stroke="#3B2A20" stroke-width="2"/>`).join("")}
+      <path d="M0 150 H200 V200 H0 Z" fill="#C97B3F"/>
+      ${[16, 46, 76, 106, 136, 166].map((bx, i) => `<rect rx="3" x="${bx}" y="${118 - (i % 3) * 6}" width="18" height="${32 + (i % 3) * 6}" fill="${i % 2 ? accent : "#FFF4E0"}" stroke="#2D2A3E" stroke-width="2" stroke-linejoin="round"/>`).join("")}
       <circle cx="100" cy="92" r="66" fill="#FFF1B3" opacity=".6"/>
       <svg x="20" y="12" width="160" height="160" viewBox="${vb}">${LEGENDARY_SVG[itemId] ?? ""}</svg>`,
   };
 }
 
 export const PUZZLES: PuzzleDefinition[] = [
-  { id: "puzzle-crown", name: "왕관의 책장", rewardItemId: "hat-starlight-crown", picture: picture("#3D4F8A", "#F9D56E", "hat-starlight-crown", "46 0 108 66") },
-  { id: "puzzle-quill", name: "깃펜의 책장", rewardItemId: "prop-golden-quill", picture: picture("#2F6F8F", "#F28C38", "prop-golden-quill", "130 40 66 156") },
-  { id: "puzzle-cape", name: "망토의 책장", rewardItemId: "outfit-starlight-cape", picture: picture("#6B4C9A", "#86C5F0", "outfit-starlight-cape", "36 116 128 84") },
+  { id: "puzzle-crown", name: "왕관의 책장", rewardItemId: "hat-starlight-crown", picture: picture("#5468E0", "#FFD43B", "hat-starlight-crown", "46 0 108 66") },
+  { id: "puzzle-quill", name: "깃펜의 책장", rewardItemId: "prop-golden-quill", picture: picture("#3FA9F5", "#FF9F43", "prop-golden-quill", "130 40 66 156") },
+  { id: "puzzle-cape", name: "망토의 책장", rewardItemId: "outfit-starlight-cape", picture: picture("#A67CFF", "#7CCBFF", "outfit-starlight-cape", "36 116 128 84") },
 ];

@@ -1,106 +1,67 @@
-// 아이템 SVG 마크업 (svgContent). 좌표계는 catalog/items.ts 의 FRAME 참고.
-// 처음 버전은 기존 React SVG 를 그대로 변환해 만들었습니다.
+// 모자 아이템 SVG (좌표계 0 0 200 200, 기준 캐릭터 '모모'의 정수리 y≈45 에 맞춤) · 카툰 스티커 스타일
+import { INK, S, SD, line, sparkle, star5 } from "./stroke";
+
+function flower(x: number, y: number, petal: string): string {
+  let out = "";
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+    out += `<circle cx="${(x + 5.5 * Math.cos(a)).toFixed(1)}" cy="${(y + 5.5 * Math.sin(a)).toFixed(1)}" r="5.2" fill="${petal}" ${SD}/>`;
+  }
+  return `${out}<circle cx="${x}" cy="${y}" r="3.6" fill="#FFB627" ${SD}/>`;
+}
 
 export const HAT_SVG: Record<string, string> = {
   "hat-grad": `
-    <g>
-    <path d="M70 40 V56 Q100 68 130 56 V40 Z" fill="#2D3748" stroke="#1A202C" stroke-width="2"/>
-    <polygon points="100,20 154,36 100,52 46,36" fill="#2D3748" stroke="#1A202C" stroke-width="2.5" stroke-linejoin="round"/>
-    <circle cx="100" cy="36" r="3" fill="#F6C343"/>
-    <path d="M100 36 L144 42 L146 62" stroke="#F6C343" stroke-width="3" fill="none" stroke-linecap="round"/>
-    <path d="M141 62 L146 74 L151 62 Z" fill="#F6C343"/>
-    </g>
-  `,
+    <path d="M70 40 V56 Q100 70 130 56 V40 Z" fill="#3B4BA8" ${S}/>
+    <path d="M100 19 L156 36 L100 53 L44 36 Z" fill="#5468E0" ${S}/>
+    <path d="M60 36 L100 24 L140 36" ${line(2, "#8D9BFF")}/>
+    <circle cx="100" cy="36" r="4" fill="#FFD43B" ${SD}/>
+    <path d="M100 36 Q130 40 146 44 L147 62" ${line(3.5, "#FFD43B")}/>
+    <path d="M141 62 Q147 60 153 62 L150 76 H144 Z" fill="#FFD43B" ${SD}/>`,
   "hat-astronaut": `
-    <g>
-    <ellipse cx="100" cy="146" rx="42" ry="9" fill="#CBD5E0" stroke="#718096" stroke-width="2.5"/>
-    <circle cx="100" cy="86" r="64" fill="#BEE3F8" fill-opacity=".22" stroke="#E2E8F0" stroke-width="6"/>
-    <circle cx="100" cy="86" r="64" fill="none" stroke="#A0AEC0" stroke-width="1.5"/>
-    <path d="M56 60 Q66 36 92 30" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" opacity=".85"/>
-    <circle cx="48" cy="84" r="5" fill="#F56565"/>
-    <circle cx="152" cy="84" r="5" fill="#48BB78"/>
-    </g>
-  `,
+    <ellipse cx="100" cy="146" rx="44" ry="10" fill="#EEF1F8" ${S}/>
+    <circle cx="100" cy="86" r="64" fill="#8FD6FF" fill-opacity=".22" stroke="#FFFFFF" stroke-width="8"/>
+    <circle cx="100" cy="86" r="68" fill="none" ${S}/>
+    <circle cx="100" cy="86" r="60" fill="none" ${SD} opacity=".5"/>
+    <path d="M54 62 Q64 36 92 30" ${line(7, "#fff")} opacity=".9"/>
+    <path d="M140 124 Q150 114 154 102" ${line(4, "#fff")} opacity=".7"/>
+    <circle cx="44" cy="86" r="6" fill="#FF5A5F" ${SD}/>
+    <circle cx="156" cy="86" r="6" fill="#4CD38A" ${SD}/>`,
   "hat-flower": `
-    <g>
-    <path d="M54 64 Q100 28 146 64" stroke="#48BB78" stroke-width="4" fill="none" stroke-linecap="round"/>
-    <g>
-    <circle cx="65" cy="58" r="4.5" fill="#FBB6CE" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="61.545084971874736" cy="62.75528258147577" r="4.5" fill="#FBB6CE" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="55.954915028125264" cy="60.93892626146236" r="4.5" fill="#FBB6CE" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="55.954915028125264" cy="55.06107373853764" r="4.5" fill="#FBB6CE" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="61.545084971874736" cy="53.24471741852423" r="4.5" fill="#FBB6CE" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="60" cy="58" r="3" fill="#F6AD55"/>
-    </g>
-    <g>
-    <circle cx="80" cy="47" r="4.5" fill="#FEFCBF" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="76.54508497187474" cy="51.75528258147577" r="4.5" fill="#FEFCBF" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="70.95491502812527" cy="49.93892626146236" r="4.5" fill="#FEFCBF" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="70.95491502812526" cy="44.06107373853764" r="4.5" fill="#FEFCBF" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="76.54508497187473" cy="42.24471741852423" r="4.5" fill="#FEFCBF" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="75" cy="47" r="3" fill="#F6AD55"/>
-    </g>
-    <g>
-    <circle cx="97" cy="41" r="4.5" fill="#D6BCFA" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="93.54508497187474" cy="45.75528258147577" r="4.5" fill="#D6BCFA" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="87.95491502812527" cy="43.93892626146236" r="4.5" fill="#D6BCFA" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="87.95491502812526" cy="38.06107373853764" r="4.5" fill="#D6BCFA" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="93.54508497187473" cy="36.24471741852423" r="4.5" fill="#D6BCFA" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="92" cy="41" r="3" fill="#F6AD55"/>
-    </g>
-    <g>
-    <circle cx="113" cy="41" r="4.5" fill="#FBB6CE" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="109.54508497187474" cy="45.75528258147577" r="4.5" fill="#FBB6CE" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="103.95491502812527" cy="43.93892626146236" r="4.5" fill="#FBB6CE" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="103.95491502812526" cy="38.06107373853764" r="4.5" fill="#FBB6CE" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="109.54508497187473" cy="36.24471741852423" r="4.5" fill="#FBB6CE" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="108" cy="41" r="3" fill="#F6AD55"/>
-    </g>
-    <g>
-    <circle cx="130" cy="47" r="4.5" fill="#FEFCBF" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="126.54508497187474" cy="51.75528258147577" r="4.5" fill="#FEFCBF" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="120.95491502812527" cy="49.93892626146236" r="4.5" fill="#FEFCBF" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="120.95491502812526" cy="44.06107373853764" r="4.5" fill="#FEFCBF" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="126.54508497187473" cy="42.24471741852423" r="4.5" fill="#FEFCBF" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="125" cy="47" r="3" fill="#F6AD55"/>
-    </g>
-    <g>
-    <circle cx="145" cy="58" r="4.5" fill="#D6BCFA" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="141.54508497187473" cy="62.75528258147577" r="4.5" fill="#D6BCFA" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="135.95491502812527" cy="60.93892626146236" r="4.5" fill="#D6BCFA" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="135.95491502812527" cy="55.06107373853764" r="4.5" fill="#D6BCFA" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="141.54508497187473" cy="53.24471741852423" r="4.5" fill="#D6BCFA" stroke="#ED64A6" stroke-width=".8"/>
-    <circle cx="140" cy="58" r="3" fill="#F6AD55"/>
-    </g>
-    <ellipse cx="84" cy="46" rx="5" ry="2.5" fill="#68D391" transform="rotate(-30 84 46)"/>
-    <ellipse cx="116" cy="46" rx="5" ry="2.5" fill="#68D391" transform="rotate(30 116 46)"/>
-    </g>
-  `,
+    <path d="M54 64 Q100 26 146 64" ${line(8, INK)}/>
+    <path d="M54 64 Q100 26 146 64" ${line(4.5, "#4CD38A")}/>
+    <path d="M84 46 Q78 38 72 42 Q76 50 84 46 Z M116 46 Q122 38 128 42 Q124 50 116 46 Z" fill="#4CD38A" ${SD}/>
+    ${flower(60, 58, "#FF8FB8")}
+    ${flower(76, 46, "#FFE66D")}
+    ${flower(92, 40, "#C3A6FF")}
+    ${flower(108, 40, "#FF8FB8")}
+    ${flower(124, 46, "#FFE66D")}
+    ${flower(140, 58, "#C3A6FF")}`,
   "hat-crown": `
-    <g>
-    <path d="M64 52 L68 16 L84 34 L100 8 L116 34 L132 16 L136 52 Z" fill="#F6C343" stroke="#B7791F" stroke-width="3" stroke-linejoin="round"/>
-    <rect x="63" y="44" width="74" height="11" rx="3" fill="#ECC94B" stroke="#B7791F" stroke-width="2"/>
-    <circle cx="82" cy="49.5" r="4" fill="#E53E3E"/>
-    <circle cx="100" cy="49.5" r="4.5" fill="#3182CE"/>
-    <circle cx="118" cy="49.5" r="4" fill="#38A169"/>
-    <circle cx="68" cy="16" r="3.5" fill="#F56565"/>
-    <circle cx="100" cy="8" r="4" fill="#F56565"/>
-    <circle cx="132" cy="16" r="3.5" fill="#F56565"/>
-    </g>
-  `,
+    <path d="M64 54 L66 18 Q76 26 84 34 L100 8 L116 34 Q124 26 134 18 L136 54 Z" fill="#FFD43B" ${S}/>
+    <path d="M72 46 L74 28 M126 46 L128 28" ${line(2.5, "#FFF3A8")}/>
+    <rect x="61" y="44" width="78" height="13" rx="6" fill="#FFB627" ${S}/>
+    <circle cx="82" cy="50.5" r="4.5" fill="#FF5A5F" ${SD}/>
+    <circle cx="100" cy="50.5" r="5" fill="#3FA9F5" ${SD}/>
+    <circle cx="118" cy="50.5" r="4.5" fill="#4CD38A" ${SD}/>
+    <circle cx="66" cy="16" r="4.5" fill="#FF6B9A" ${SD}/>
+    <circle cx="100" cy="7" r="5" fill="#FF6B9A" ${SD}/>
+    <circle cx="134" cy="16" r="4.5" fill="#FF6B9A" ${SD}/>`,
   "hat-beret": `
     <g transform="rotate(-10 96 44)">
-    <rect x="92" y="22" width="7" height="10" rx="3" fill="#9B2C2C"/>
-    <ellipse cx="96" cy="44" rx="48" ry="16" fill="#E53E3E" stroke="#9B2C2C" stroke-width="3"/>
-    <path d="M60 40 Q96 30 132 40" stroke="#FC8181" stroke-width="3" fill="none" stroke-linecap="round"/>
-    </g>
-  `,
+      <path d="M92 30 Q93 20 99 22 Q101 26 99 32 Z" fill="#E8434A" ${SD}/>
+      <ellipse cx="96" cy="44" rx="50" ry="17" fill="#FF5A5F" ${S}/>
+      <path d="M58 40 Q96 28 134 40" ${line(4, "#FF9A9E")}/>
+      <path d="M50 48 Q96 62 142 48" ${line(2.5, "#E8434A")}/>
+    </g>`,
   "hat-party": `
     <g transform="rotate(8 100 50)">
-    <path d="M100 0 L76 52 Q100 60 124 52 Z" fill="#9F7AEA" stroke="#553C9A" stroke-width="2.5" stroke-linejoin="round"/>
-    <path d="M90 22 L110 22 M84 36 L116 36" stroke="#F6E05E" stroke-width="4" stroke-linecap="round"/>
-    <circle cx="100" cy="46" r="3.5" fill="#F687B3"/>
-    <circle cx="100" cy="-2" r="7" fill="#F6E05E" stroke="#D69E2E" stroke-width="1.5"/>
+      <path d="M100 2 L75 52 Q100 62 125 52 Z" fill="#A67CFF" ${S}/>
+      <path d="M90 22 L110 22 M84 36 L116 36" ${line(5, "#FFE66D")}/>
+      <circle cx="94" cy="46" r="2.6" fill="#FF8FB8"/><circle cx="108" cy="47" r="2.6" fill="#8FD6FF"/>
+      <path d="M75 52 Q100 62 125 52" ${line(6, "#FF8FB8")}/>
+      <circle cx="100" cy="-2" r="8" fill="#FFE66D" ${SD}/>
+      ${sparkle(118, 4, 5, "#FFF3A8")}
     </g>
-  `,
+    ${star5(70, 20, 5, "#FFE66D")}`,
 };

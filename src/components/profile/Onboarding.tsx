@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Lock } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
-import { PixelCharacter } from "@/components/pixel/PixelArt";
+import { CharacterArt } from "@/components/art/Art";
 import { TRIBES, getCharacterSafe } from "@/data/catalog";
 import { conditionLabel } from "@/lib/progress";
 import type { ProfileType, TribeId } from "@/lib/types";
@@ -73,7 +73,7 @@ export function Onboarding({
           className="flex flex-col gap-4"
         >
           <div className="text-center">
-            <p className="text-xs text-ink/60">《냥이 책방: 잃어버린 색깔을 찾아서》</p>
+            <p className="text-xs text-ink/70">《냥이 책방: 잃어버린 색깔을 찾아서》</p>
             <h2 className="mt-1 text-lg font-bold">{mode === "setup" ? "어서 와! 너의 이름은?" : "새 가족을 맞이해요"}</h2>
             {mode === "setup" && (
               <p className="mt-2 text-xs leading-relaxed text-ink/70">
@@ -85,7 +85,7 @@ export function Onboarding({
           {mode === "add" && (
             <div className="grid grid-cols-2 gap-3 px-1">
               {(["child", "parent"] as const).map((t) => (
-                <button type="button" key={t} onClick={() => setType(t)} className={`px-btn py-2 text-sm font-bold ${type === t ? "bg-[#FFF1B3]" : "bg-white"}`}>
+                <button type="button" key={t} onClick={() => setType(t)} className={`ui-btn py-2 text-sm font-bold ${type === t ? "bg-[#FFF3A8]" : "bg-white"}`}>
                   {t === "child" ? "🧒 아이" : "🛡️ 부모 플레이어"}
                 </button>
               ))}
@@ -94,13 +94,13 @@ export function Onboarding({
           {type === "parent" && <p className="text-[11px] leading-relaxed text-ink/70">부모 플레이어의 책은 기록하면 바로 승인되고, 보상은 하루 1권만 받아요. 모은 별사탕은 아이에게 선물할 수 있어요.</p>}
           <label className="flex flex-col gap-1.5 px-1">
             <span className="text-sm font-bold">이름 (예: 첫째, 둘째, 아빠)</span>
-            <input value={name} onChange={(e) => setName(e.target.value.slice(0, 12))} maxLength={12} className="px-box bg-white px-3 py-2.5 outline-none" autoFocus />
+            <input value={name} onChange={(e) => setName(e.target.value.slice(0, 12))} maxLength={12} className="ui-card bg-white px-3 py-2.5 outline-none" autoFocus />
           </label>
-          <button type="submit" disabled={!name.trim()} className="px-btn bg-[#F7A65A] py-3 font-bold">
-            다음: 종족 고르기 ▶
+          <button type="submit" disabled={!name.trim()} className="ui-btn bg-[#FFB347] py-3 font-bold">
+            다음: 종족 고르기 →
           </button>
           {mode === "setup" && onRestore && (
-            <button type="button" onClick={onRestore} className="text-xs text-ink/60 underline underline-offset-4">
+            <button type="button" onClick={onRestore} className="text-xs text-ink/70 underline underline-offset-4">
               이미 쓰던 기록이 있어요 (클라우드 · 백업 불러오기)
             </button>
           )}
@@ -114,12 +114,12 @@ export function Onboarding({
                 const leader = getCharacterSafe(t.leaderId);
                 return (
                   <div key={t.id} className="w-full shrink-0 snap-center px-2 py-2">
-                    <div className="px-box flex flex-col items-center gap-2 p-3" style={{ background: t.hidden ? "#DCD4CE" : `${t.color}55` }}>
+                    <div className="ui-card flex flex-col items-center gap-2 p-3" style={{ background: t.hidden ? "#E3E0EC" : `${t.color}55` }}>
                       <div className="relative h-36 w-36">
-                        <PixelCharacter character={leader} equipped={{}} dim={!!t.hidden} idle={!t.hidden} className="h-full w-full" />
+                        <CharacterArt character={leader} equipped={{}} dim={!!t.hidden} idle={!t.hidden} className="h-full w-full" />
                         {t.hidden && (
                           <span className="absolute inset-0 flex items-center justify-center">
-                            <span className="px-chip bg-ink p-2 text-white">
+                            <span className="ui-chip bg-ink p-2 text-white">
                               <Lock size={18} />
                             </span>
                           </span>
@@ -135,23 +135,23 @@ export function Onboarding({
                 );
               })}
             </div>
-            <button onClick={() => go(index - 1)} disabled={index === 0} aria-label="이전 종족" className="px-btn absolute left-0 top-1/2 -translate-y-1/2 bg-white p-1">
+            <button onClick={() => go(index - 1)} disabled={index === 0} aria-label="이전 종족" className="ui-btn absolute left-0 top-1/2 -translate-y-1/2 bg-white p-1">
               <ChevronLeft size={18} />
             </button>
-            <button onClick={() => go(index + 1)} disabled={index === TRIBES.length - 1} aria-label="다음 종족" className="px-btn absolute right-0 top-1/2 -translate-y-1/2 bg-white p-1">
+            <button onClick={() => go(index + 1)} disabled={index === TRIBES.length - 1} aria-label="다음 종족" className="ui-btn absolute right-0 top-1/2 -translate-y-1/2 bg-white p-1">
               <ChevronRight size={18} />
             </button>
           </div>
           <div className="flex justify-center gap-1.5" aria-hidden>
             {TRIBES.map((t, i) => (
-              <span key={t.id} className={`h-2 w-2 ${i === index ? "bg-ink" : "bg-ink/25"}`} />
+              <span key={t.id} className={`h-2 rounded-full transition-all ${i === index ? "w-5 bg-ink" : "w-2 bg-ink/25"}`} />
             ))}
           </div>
           <div className="grid grid-cols-[auto_1fr] gap-3 px-1">
-            <button onClick={() => setStep(1)} className="px-btn bg-white px-3 py-3 text-sm font-bold">
-              ◀
+            <button onClick={() => setStep(1)} className="ui-btn bg-white px-3 py-3 text-sm font-bold">
+              <ChevronLeft size={18} aria-label="이전" />
             </button>
-            <button onClick={() => !locked && onDone({ name: name.trim(), type, tribe: tribe.id })} disabled={locked} className="px-btn bg-[#F7A65A] py-3 font-bold">
+            <button onClick={() => !locked && onDone({ name: name.trim(), type, tribe: tribe.id })} disabled={locked} className="ui-btn bg-[#FFB347] py-3 font-bold">
               {locked ? "🔒 아직 잠겨 있어요" : `${tribe.emoji} ${tribe.name}으로 시작!`}
             </button>
           </div>

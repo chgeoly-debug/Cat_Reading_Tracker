@@ -40,13 +40,13 @@ export function ParentPanel({ onExit, onAddProfile }: { onExit: () => void; onAd
   ];
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-center bg-[#1E1A1C]/60">
-      <div className="anim-slide-up flex h-full w-full max-w-md flex-col bg-[#F4EFE6]">
-        <header className="flex items-center justify-between bg-[#3D4F8A] px-4 py-3 text-white">
+    <div className="fixed inset-0 z-40 flex justify-center bg-[#2D2A3E]/60">
+      <div className="anim-slide-up flex h-full w-full max-w-md flex-col bg-[#F3F1F8]">
+        <header className="flex items-center justify-between bg-[#3B4BA8] px-4 py-3 text-white">
           <h2 className="flex items-center gap-2 text-lg font-bold">
             <ShieldCheck size={20} /> 부모 대시보드
           </h2>
-          <button onClick={exit} className="px-btn flex items-center gap-1 bg-white px-3 py-1.5 text-sm font-bold text-ink">
+          <button onClick={exit} className="ui-btn flex items-center gap-1 bg-white px-3 py-1.5 text-sm font-bold text-ink">
             <LogOut size={15} /> 나가기
           </button>
         </header>
@@ -60,26 +60,26 @@ export function ParentPanel({ onExit, onAddProfile }: { onExit: () => void; onAd
                 role="tab"
                 aria-selected={filter === t.id}
                 onClick={() => setFilter(t.id)}
-                className={`px-btn relative shrink-0 px-3 py-1.5 text-sm font-bold ${filter === t.id ? "bg-[#F7A65A]" : "bg-white text-ink/70"}`}
+                className={`ui-btn relative shrink-0 px-3 py-1.5 text-sm font-bold ${filter === t.id ? "bg-[#FFB347]" : "bg-white text-ink/70"}`}
               >
                 {t.label}
-                {t.n > 0 && <span className="px-chip ml-1 bg-[#E05A4F] px-1 text-[10px] text-white">{t.n}</span>}
+                {t.n > 0 && <span className="ui-chip ml-1 bg-[#FF5A5F] px-1 text-[10px] text-white">{t.n}</span>}
               </button>
             ))}
           </nav>
 
           <section>
             <h3 className="mb-2 font-bold">
-              확인을 기다리는 책 <span className="text-[#3D4F8A]">{pending.length}</span>권
+              확인을 기다리는 책 <span className="text-[#3B4BA8]">{pending.length}</span>권
             </h3>
             {pending.length === 0 ? (
-              <p className="px-box bg-white p-6 text-center text-sm text-ink/50">모든 기록을 확인했어요 👍</p>
+              <p className="ui-card bg-white p-6 text-center text-sm text-ink/65">모든 기록을 확인했어요 👍</p>
             ) : (
               <ul className="space-y-4 px-1">
                 {pending.map(({ profile: p, book: b }) => {
                   const g = GENRE_META[b.genre];
                   return (
-                    <li key={`${p.childProfileId}:${b.id}`} className="px-box bg-white p-3">
+                    <li key={`${p.childProfileId}:${b.id}`} className="ui-card bg-white p-3">
                       <div className="mb-2 flex items-center gap-1.5">
                         <span className="text-sm font-bold">
                           {profileEmoji(p)} {p.name}
@@ -87,25 +87,25 @@ export function ParentPanel({ onExit, onAddProfile }: { onExit: () => void; onAd
                         <TribeBadge tribe={p.selectedTribe} />
                       </div>
                       <div className="flex items-center gap-3">
-                        <div className="px-chip flex h-11 w-9 shrink-0 items-center justify-center bg-[#F4EFE6] text-lg">{g.emoji}</div>
+                        <div className="ui-chip flex h-11 w-9 shrink-0 items-center justify-center bg-[#F3F1F8] text-lg">{g.emoji}</div>
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-bold">{b.title}</p>
-                          <div className="mt-0.5 flex items-center gap-2 text-[11px] text-ink/50">
+                          <div className="mt-0.5 flex items-center gap-2 text-[11px] text-ink/65">
                             <span>{g.label}</span>
                             <Stars n={b.rating} />
                             <span>{formatDate(b.createdAt)} 기록</span>
                           </div>
-                          <p className="mt-0.5 text-[10px] text-ink/50">승인하면 함께할 파트너: {resolvePartner(p).name}</p>
+                          <p className="mt-0.5 text-[10px] text-ink/65">승인하면 함께할 파트너: {resolvePartner(p).name}</p>
                         </div>
                       </div>
                       <div className="mt-3 grid grid-cols-2 gap-3">
-                        <button onClick={() => rejectBook(p.childProfileId, b.id)} className="px-btn flex items-center justify-center gap-1 bg-[#FFB4C2] py-2 text-sm font-bold">
+                        <button onClick={() => rejectBook(p.childProfileId, b.id)} className="ui-btn flex items-center justify-center gap-1 bg-[#FFB3C8] py-2 text-sm font-bold">
                           <RotateCcw size={14} /> 다시 읽기
                         </button>
-                        <button onClick={() => approveBook(p.childProfileId, b.id)} className="px-btn flex items-center justify-center gap-1 bg-[#8FD3B0] py-2 text-sm font-bold">
+                        <button onClick={() => approveBook(p.childProfileId, b.id)} className="ui-btn flex items-center justify-center gap-1 bg-[#8FE3B4] py-2 text-sm font-bold">
                           <Check size={15} strokeWidth={3} /> 승인
                         </button>
-                        <button onClick={() => approveBook(p.childProfileId, b.id, true)} className="px-btn col-span-2 bg-[#F9D56E] py-2 text-sm font-bold">
+                        <button onClick={() => approveBook(p.childProfileId, b.id, true)} className="ui-btn col-span-2 bg-[#FFD43B] py-2 text-sm font-bold">
                           🌟 칭찬 보너스 승인 (+별사탕 {PRAISE_BONUS}개)
                         </button>
                       </div>
@@ -119,7 +119,7 @@ export function ParentPanel({ onExit, onAddProfile }: { onExit: () => void; onAd
           {history.length > 0 && (
             <section>
               <h3 className="mb-2 font-bold">최근 처리 내역</h3>
-              <ul className="px-box divide-y divide-dashed divide-ink/20 bg-white">
+              <ul className="ui-card divide-y divide-dashed divide-ink/20 bg-white">
                 {history.map(({ profile: p, book: b }) => (
                   <li key={`${p.childProfileId}:${b.id}`} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
                     <span className="truncate">
@@ -136,7 +136,7 @@ export function ParentPanel({ onExit, onAddProfile }: { onExit: () => void; onAd
           <section className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="font-bold">우리 가족</h3>
-              <button onClick={onAddProfile} className="px-btn flex items-center gap-1 bg-white px-2.5 py-1 text-xs font-bold">
+              <button onClick={onAddProfile} className="ui-btn flex items-center gap-1 bg-white px-2.5 py-1 text-xs font-bold">
                 <UserPlus size={14} /> 가족 추가
               </button>
             </div>
@@ -166,7 +166,7 @@ export function ParentPanel({ onExit, onAddProfile }: { onExit: () => void; onAd
                   exit();
                 }
               }}
-              className="px-btn w-full bg-white py-2 text-sm font-bold text-[#B83A3A]"
+              className="ui-btn w-full bg-white py-2 text-sm font-bold text-[#E0384A]"
             >
               데이터 전체 초기화
             </button>
@@ -190,12 +190,12 @@ function FamilyRow({
 }) {
   const stage = currentStage(p.unlockedStageIds);
   return (
-    <li className="px-box bg-white p-3 text-[12px]">
+    <li className="ui-card bg-white p-3 text-[12px]">
       <div className="mb-1 flex items-center gap-1.5">
         <span className="text-sm font-bold">
           {profileEmoji(p)} {p.name}
         </span>
-        {p.profileType === "parent" ? <span className="text-[10px] text-ink/60">부모 플레이어</span> : <TribeBadge tribe={p.selectedTribe} />}
+        {p.profileType === "parent" ? <span className="text-[10px] text-ink/70">부모 플레이어</span> : <TribeBadge tribe={p.selectedTribe} />}
         <span className="ml-auto flex gap-1">
           <button
             onClick={() => {
@@ -203,7 +203,7 @@ function FamilyRow({
               if (name) onRename(p.childProfileId, name);
             }}
             aria-label={`${p.name} 이름 바꾸기`}
-            className="p-1 text-ink/50 hover:text-ink"
+            className="p-1 text-ink/65 hover:text-ink"
           >
             <Pencil size={14} />
           </button>
@@ -211,7 +211,7 @@ function FamilyRow({
             <button
               onClick={() => confirm(`'${p.name}' 프로필을 지울까요? (백업 파일을 먼저 저장해 두면 나중에 되돌릴 수 있어요)`) && onDelete(p.childProfileId)}
               aria-label={`${p.name} 프로필 지우기`}
-              className="p-1 text-ink/40 hover:text-[#B83A3A]"
+              className="p-1 text-ink/40 hover:text-[#E0384A]"
             >
               <Trash2 size={14} />
             </button>
@@ -242,17 +242,17 @@ function PinChanger({ onSave }: { onSave: (pin: string) => void }) {
     setMsg({ ok: true, text: "PIN을 바꿨어요." });
   }
 
-  const input = "px-chip w-full bg-white px-3 py-2 tracking-[.4em] outline-none";
+  const input = "ui-chip w-full bg-white px-3 py-2 tracking-[.4em] outline-none";
   return (
-    <form onSubmit={submit} className="px-box space-y-3 bg-white p-3">
+    <form onSubmit={submit} className="ui-card space-y-3 bg-white p-3">
       <h3 className="font-bold">PIN 번호 바꾸기</h3>
       <div className="grid grid-cols-2 gap-3 px-0.5">
         <input value={a} onChange={(e) => setA(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" type="password" placeholder="새 PIN" className={input} />
         <input value={b} onChange={(e) => setB(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" type="password" placeholder="한 번 더" className={input} />
       </div>
       <div className="flex items-center justify-between">
-        <span className={`text-xs font-bold ${msg?.ok ? "text-[#3E7A4E]" : "text-[#B83A3A]"}`}>{msg?.text}</span>
-        <button type="submit" className="px-btn bg-[#D8C8F4] px-4 py-1.5 text-sm font-bold">
+        <span className={`text-xs font-bold ${msg?.ok ? "text-[#1E9A5A]" : "text-[#E0384A]"}`}>{msg?.text}</span>
+        <button type="submit" className="ui-btn bg-[#D7C4FF] px-4 py-1.5 text-sm font-bold">
           저장
         </button>
       </div>

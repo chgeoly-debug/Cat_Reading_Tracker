@@ -18,7 +18,7 @@ export { BOSSES, bossForWeek } from "./bosses";
 export { RECRUIT_MILESTONES, TRIBES, TRIBE_IDS, getTribeSafe, isTribeId } from "./tribes";
 export * from "./rewards";
 export { TIMELINE, type Milestone } from "./timeline";
-export { LINEART, PIXEL_PALETTE, SHARED_SVG_DEFS, TOKENS } from "./tokens";
+export { INK, LINEART, TOKENS } from "./tokens";
 
 const ITEM_MAP = new Map(ITEMS.map((i) => [i.id, i]));
 const CHARACTER_MAP = new Map(CHARACTERS.map((c) => [c.id, c]));

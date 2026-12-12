@@ -33,11 +33,11 @@ export function CandySheet({ open, onClose }: { open: boolean; onClose: () => vo
         <div className="text-center">
           <div className="text-4xl">🍬</div>
           <h2 className="text-lg font-bold">별사탕 {balance}개</h2>
-          <p className="text-xs text-ink/60">
+          <p className="text-xs text-ink/70">
             책 1권 승인 = {CANDY_PER_BOOK}개 · 🌟 칭찬 보너스 +{PRAISE_BONUS} · 🐱 묘인족 파트너 +1
           </p>
         </div>
-        <div className="px-box space-y-1 bg-white p-3">
+        <div className="ui-card space-y-1 bg-white p-3">
           <p className={row}>
             <span>📚 책으로 모은 별사탕</span>
             <b>+{progress.earnedCandies}</b>
@@ -62,7 +62,7 @@ export function CandySheet({ open, onClose }: { open: boolean; onClose: () => vo
 
         {isParent ? (
           kids.length === 0 ? (
-            <p className="text-center text-xs text-ink/60">선물할 아이 프로필이 아직 없어요.</p>
+            <p className="text-center text-xs text-ink/70">선물할 아이 프로필이 아직 없어요.</p>
           ) : (
             <div className="flex flex-col gap-3">
               <h3 className="flex items-center gap-1 font-bold">
@@ -70,17 +70,17 @@ export function CandySheet({ open, onClose }: { open: boolean; onClose: () => vo
               </h3>
               <div className="flex flex-wrap gap-2 px-1">
                 {kids.map((k) => (
-                  <button key={k.childProfileId} onClick={() => setTo(k.childProfileId)} className={`px-btn px-3 py-1.5 text-sm font-bold ${to === k.childProfileId ? "bg-[#FFF1B3]" : "bg-white"}`}>
+                  <button key={k.childProfileId} onClick={() => setTo(k.childProfileId)} className={`ui-btn px-3 py-1.5 text-sm font-bold ${to === k.childProfileId ? "bg-[#FFF3A8]" : "bg-white"}`}>
                     {profileEmoji(k)} {k.name}
                   </button>
                 ))}
               </div>
               <div className="flex items-center justify-center gap-3">
-                <button onClick={() => setAmount((a) => Math.max(1, a - 1))} className="px-btn bg-white p-2" aria-label="하나 빼기">
+                <button onClick={() => setAmount((a) => Math.max(1, a - 1))} className="ui-btn bg-white p-2" aria-label="하나 빼기">
                   <Minus size={16} />
                 </button>
                 <span className="w-16 text-center text-xl font-bold">🍬 {amount}</span>
-                <button onClick={() => setAmount((a) => Math.min(Math.max(1, balance), a + 1))} className="px-btn bg-white p-2" aria-label="하나 더하기">
+                <button onClick={() => setAmount((a) => Math.min(Math.max(1, balance), a + 1))} className="ui-btn bg-white p-2" aria-label="하나 더하기">
                   <Plus size={16} />
                 </button>
               </div>
@@ -92,11 +92,11 @@ export function CandySheet({ open, onClose }: { open: boolean; onClose: () => vo
                     setAmount(1);
                   } else setMsg("별사탕이 모자라요.");
                 }}
-                className="px-btn bg-[#F7A1C4] py-2.5 font-bold"
+                className="ui-btn bg-[#FF8FB8] py-2.5 font-bold"
               >
                 🎁 선물하기
               </button>
-              {msg && <p className="text-center text-xs font-bold text-[#3E7A4E]">{msg}</p>}
+              {msg && <p className="text-center text-xs font-bold text-[#1E9A5A]">{msg}</p>}
             </div>
           )
         ) : (

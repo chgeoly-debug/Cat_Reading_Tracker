@@ -54,10 +54,10 @@ export function BookForm({ onDone }: { onDone: () => void }) {
           )}
         </p>
         <div className="mt-2 flex gap-3">
-          <button onClick={() => setDone(null)} className="px-btn bg-[#F7A65A] px-4 py-2 text-sm font-bold">
+          <button onClick={() => setDone(null)} className="ui-btn bg-[#FFB347] px-4 py-2 text-sm font-bold">
             한 권 더 기록하기
           </button>
-          <button onClick={onDone} className="px-btn bg-white px-4 py-2 text-sm font-bold">
+          <button onClick={onDone} className="ui-btn bg-white px-4 py-2 text-sm font-bold">
             📜 책장 보기
           </button>
         </div>
@@ -74,7 +74,7 @@ export function BookForm({ onDone }: { onDone: () => void }) {
           onChange={(e) => setTitle(e.target.value)}
           maxLength={40}
           placeholder="책 제목을 적어 주세요"
-          className="px-box bg-white px-3 py-3 text-base outline-none focus:bg-[#FFF1B3]/40"
+          className="ui-card bg-white px-3 py-3 text-base outline-none focus:bg-[#FFF3A8]/40"
         />
       </label>
 
@@ -89,7 +89,7 @@ export function BookForm({ onDone }: { onDone: () => void }) {
                 key={g.id}
                 onClick={() => setGenre(g.id)}
                 aria-pressed={on}
-                className={`px-btn flex flex-col items-center gap-0.5 px-0.5 py-2 text-[11px] font-bold ${on ? "bg-[#FFF1B3]" : "bg-white text-ink/70"}`}
+                className={`ui-btn flex flex-col items-center gap-0.5 px-0.5 py-2 text-[11px] font-bold ${on ? "bg-[#FFF3A8]" : "bg-white text-ink/70"}`}
               >
                 <span className="text-2xl">{g.emoji}</span>
                 {g.short}
@@ -104,17 +104,17 @@ export function BookForm({ onDone }: { onDone: () => void }) {
         <div className="flex items-center gap-1">
           {([1, 2, 3, 4, 5] as Rating[]).map((n) => (
             <button type="button" key={n} onClick={() => setRating(n)} aria-label={`${n}점`} className="p-0.5 active:translate-y-0.5">
-              <Star size={32} className={n <= rating ? "fill-[#F9D56E] text-ink" : "text-ink/25"} strokeWidth={2} />
+              <Star size={32} className={n <= rating ? "fill-[#FFD43B] text-ink" : "text-ink/25"} strokeWidth={2} />
             </button>
           ))}
-          <span className="ml-2 text-sm font-bold text-[#D9682B]">{RATING_TEXT[rating]}</span>
+          <span className="ml-2 text-sm font-bold text-[#E8661C]">{RATING_TEXT[rating]}</span>
         </div>
       </fieldset>
 
-      <button type="submit" disabled={!canSubmit} className="px-btn bg-[#F7A65A] py-3.5 text-lg font-bold">
+      <button type="submit" disabled={!canSubmit} className="ui-btn bg-[#FFB347] py-3.5 text-lg font-bold">
         📚 다 읽었어요!
       </button>
-      {isParent && <p className="-mt-2 text-center text-[11px] text-ink/60">부모 플레이어 책은 바로 승인돼요 (보상은 하루 1권)</p>}
+      {isParent && <p className="-mt-2 text-center text-[11px] text-ink/70">부모 플레이어 책은 바로 승인돼요 (보상은 하루 1권)</p>}
     </form>
   );
 }

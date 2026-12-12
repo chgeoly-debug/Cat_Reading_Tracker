@@ -20,11 +20,11 @@ export function TabBar({ tab, onChange, badge }: { tab: TabId; onChange: (t: Tab
             role="tab"
             aria-selected={on}
             onClick={() => onChange(id)}
-            className={`px-btn relative flex items-center justify-center gap-1 py-2 text-sm font-bold ${on ? "bg-[#F7A65A] text-ink" : "bg-paper text-ink/60"}`}
+            className={`ui-btn relative flex items-center justify-center gap-1 py-2 text-sm font-bold ${on ? "bg-[#FFB347] text-ink" : "bg-white text-ink/75"}`}
           >
             <span>{emoji}</span>
             {label}
-            {!!badge?.[id] && <span className="px-chip absolute -right-1 -top-2 bg-[#E05A4F] px-1 text-[10px] leading-4 text-white">{badge[id]}</span>}
+            {!!badge?.[id] && <span className="ui-chip absolute -right-1 -top-2 bg-[#FF5A5F] px-1 text-[10px] leading-4 text-white">{badge[id]}</span>}
           </button>
         );
       })}

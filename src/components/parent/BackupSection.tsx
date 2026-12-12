@@ -27,11 +27,11 @@ export function BackupSection() {
     }
   }
 
-  const btn = "flex items-center justify-center gap-1.5 px-chip py-2 text-sm font-bold";
+  const btn = "flex items-center justify-center gap-1.5 ui-chip py-2 text-sm font-bold";
   return (
-    <section className="space-y-2 px-box bg-white p-3 text-sm">
+    <section className="space-y-2 ui-card bg-white p-3 text-sm">
       <h3 className="font-bold text-ink">백업 파일</h3>
-      <p className="text-xs text-ink/60">
+      <p className="text-xs text-ink/70">
         가족 모두의 기록을 파일로 저장해 두면, 새 기기나 브라우저에서 불러와 이어서 쓸 수 있어요. 불러오면 지금 기록과 합쳐지고 지워지지 않아요.
       </p>
       <div className="grid grid-cols-2 gap-2">

@@ -6,7 +6,7 @@ import { useAppState } from "@/store/AppStateProvider";
 import { GENRE_META } from "@/lib/genres";
 import { LIBRARY_SCENE_ID, SNACK, getItemSafe } from "@/data/catalog";
 import { nextGoal, nextStage } from "@/lib/progress";
-import { PixelCharacter, PixelItem, PixelScene } from "@/components/pixel/PixelArt";
+import { CharacterArt, ItemArt, SceneArt } from "@/components/art/Art";
 import { profileEmoji } from "@/components/profile/TribeBadge";
 
 /** 모든 캐릭터가 함께 쓰는 응원 문구 (캐릭터 고유 문구는 catalog/characters.ts 의 cheers) */
@@ -86,35 +86,35 @@ export function TopStage({ onProfiles, onCandy, onParentMode }: { onProfiles: ()
     <section className="relative h-[40dvh] min-h-[240px] shrink-0 overflow-hidden bg-night">
       {/* 배경: 배경 아이템을 입었으면 그것, 아니면 별빛 중앙 도서관 (책을 읽을수록 색이 돌아옴) */}
       {bgItem?.slot === "background" ? (
-        <PixelItem itemId={bgItem.id} className="absolute inset-0 h-full w-full" />
+        <ItemArt itemId={bgItem.id} className="absolute inset-0 h-full w-full" />
       ) : (
-        <PixelScene sceneId={LIBRARY_SCENE_ID} level={stage.coloredGroups} />
+        <SceneArt sceneId={LIBRARY_SCENE_ID} level={stage.coloredGroups} />
       )}
 
       {/* 헤더 */}
       <header className="absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 p-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <button onClick={onProfiles} className="px-btn flex items-center gap-1 bg-paper px-2.5 py-1.5 text-sm font-bold" aria-label="프로필 바꾸기">
+          <button onClick={onProfiles} className="ui-btn flex items-center gap-1 bg-paper px-2.5 py-1.5 text-sm font-bold" aria-label="프로필 바꾸기">
             <span>{profileEmoji(profile)}</span>
             <span className="max-w-[5.5rem] truncate">{profile.name}</span>
             <ChevronDown size={14} />
           </button>
-          <span className="px-chip bg-[#C6E6FB] px-2 py-1 text-xs font-bold" title="도서관 복원">
+          <span className="ui-chip bg-[#BFE8FF] px-2 py-1 text-xs font-bold" title="도서관 복원">
             🌍 {stage.percent}%
           </span>
-          <button onClick={onCandy} className="px-btn bg-[#FFB4C2] px-2 py-1 text-xs font-bold" aria-label={`별사탕 ${progress.starCandies}개`}>
+          <button onClick={onCandy} className="ui-btn bg-[#FFB3C8] px-2 py-1 text-xs font-bold" aria-label={`별사탕 ${progress.starCandies}개`}>
             🍬 {Math.max(0, progress.starCandies)}
           </button>
           {cloud.email &&
             (cloud.status === "offline" || cloud.status === "error" ? (
-              <CloudOff size={16} className="text-[#F28C38]" aria-label="클라우드 저장 안 됨" />
+              <CloudOff size={16} className="text-[#FF9F43]" aria-label="클라우드 저장 안 됨" />
             ) : (
               <Cloud size={16} className={`text-white ${cloud.status === "syncing" ? "animate-pulse" : ""}`} aria-label="클라우드에 저장 중" />
             ))}
         </div>
-        <button onClick={onParentMode} className="px-btn flex shrink-0 items-center gap-1 bg-[#D8C8F4] px-2.5 py-1.5 text-xs font-bold">
+        <button onClick={onParentMode} className="ui-btn flex shrink-0 items-center gap-1 bg-[#D7C4FF] px-2.5 py-1.5 text-xs font-bold">
           <Lock size={13} /> 부모 모드
-          {pendingAll > 0 && <span className="px-chip ml-0.5 bg-[#E05A4F] px-1 text-[10px] text-white">{pendingAll}</span>}
+          {pendingAll > 0 && <span className="ui-chip ml-0.5 bg-[#FF5A5F] px-1 text-[10px] text-white">{pendingAll}</span>}
         </button>
       </header>
 
@@ -124,14 +124,14 @@ export function TopStage({ onProfiles, onCandy, onParentMode }: { onProfiles: ()
           {bubble && (
             <div
               key={`${dance}-${munch}-${bubble}`}
-              className="px-box anim-bubble absolute left-1/2 -top-1 z-30 w-max max-w-[min(250px,78vw)] -translate-x-1/2 bg-white px-3 py-2 text-center text-[13px] leading-snug sm:left-[80%]"
+              className="ui-card anim-bubble absolute left-1/2 -top-1 z-30 w-max max-w-[min(250px,78vw)] -translate-x-1/2 bg-white px-3 py-2 text-center text-[13px] leading-snug sm:left-[80%]"
             >
               {bubble}
             </div>
           )}
           <button onClick={tapPartner} aria-label={`${partner.name} 쓰다듬기`} className="h-full w-full cursor-pointer outline-none">
-            <span key={munch} className={`block h-full w-full ${munch ? "anim-px-munch" : ""}`}>
-              <PixelCharacter character={partner} equipped={profile.equipped} happy={happy} dance={dance} className="h-full w-full" />
+            <span key={munch} className={`block h-full w-full ${munch ? "anim-munch" : ""}`}>
+              <CharacterArt character={partner} equipped={profile.equipped} happy={happy} dance={dance} className="h-full w-full" />
             </span>
           </button>
           {happy &&
@@ -148,7 +148,7 @@ export function TopStage({ onProfiles, onCandy, onParentMode }: { onProfiles: ()
       </div>
 
       {/* 간식 주기 */}
-      <button onClick={snack} className="px-btn absolute bottom-6 right-3 z-20 flex items-center gap-1 bg-[#FFF1B3] px-3 py-2 text-sm font-bold">
+      <button onClick={snack} className="ui-btn absolute bottom-6 right-3 z-20 flex items-center gap-1 bg-[#FFF3A8] px-3 py-2 text-sm font-bold">
         🍬 간식 주기
         {munch > 0 && (
           <span key={munch} className="anim-candy-fly pointer-events-none absolute -left-1 -top-2 text-lg" style={{ ["--dx" as string]: "-110px", ["--dy" as string]: "-70px" }}>

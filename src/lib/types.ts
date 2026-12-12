@@ -80,7 +80,7 @@ export type UnlockCondition =
 /**
  * 인라인 SVG 와 이미지(투명 PNG/WebP)를 모두 지원하는 그림 데이터.
  * imageUrl 이 있으면 이미지를 쓰고, 불러오지 못하면 svgContent 로 대체합니다.
- * 어느 쪽이든 화면에서는 픽셀화(도트) 렌더러를 거쳐 같은 16비트 스타일로 그려집니다.
+ * 어느 쪽이든 화면에서는 벡터 그대로 그려지고, 캐릭터·착용 아이템에는 흰색 스티커 테두리가 붙습니다.
  */
 export interface HybridAsset {
   /** 그림의 좌표계 (예: 캐릭터·착용 아이템 "0 0 200 200", 배경 "0 0 400 240") */
@@ -138,7 +138,7 @@ export interface SceneDefinition {
   id: string;
   name: string;
   viewBox: string;
-  /** 색 그룹 레이어. 앞에서부터 하나씩 색이 돌아옴 (나머지는 흑백 도트 선화) */
+  /** 색 그룹 레이어. 앞에서부터 하나씩 색이 돌아옴 (나머지는 흑백 선화) */
   groups: HybridAsset[];
 }
 

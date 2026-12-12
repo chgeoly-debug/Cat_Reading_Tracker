@@ -1,6 +1,6 @@
 # 🐾 냥이 책방: 잃어버린 색깔을 찾아서
 
-먼지 뭉치들이 색을 먹어 버린 '별빛 중앙 도서관'. 아이가 읽은 책을 기록하고 부모님이 승인할 때마다 도서관에 색이 돌아오고, 동물 사서 친구와 꾸미기 아이템이 열리는 16비트 도트 감성의 가족 독서 게임입니다.
+먼지 뭉치들이 색을 먹어 버린 '별빛 중앙 도서관'. 아이가 읽은 책을 기록하고 부모님이 승인할 때마다 도서관에 색이 돌아오고, 동물 사서 친구와 꾸미기 아이템이 열리는, 선명하고 귀여운 2D 카툰 스티커 스타일의 가족 독서 게임입니다.
 
 ## 주요 기능
 
@@ -26,7 +26,7 @@
 - **부모 모드** (🔒, 처음 PIN `0000`): 아이별 필터, ↩ 다시 읽기 / ✓ 승인 / 🌟 칭찬 보너스 승인, 가족 관리, PIN 변경, 클라우드 저장, 백업
 - **화면**: 위쪽 40%는 도서관과 파트너(🍬 간식 주기), 아래는 4개 탭 `기록 · 옷장 · 도감 · 책장`
 
-Next.js (App Router) · TypeScript · Tailwind CSS · Lucide React · Supabase(선택) · Galmuri 도트 폰트
+Next.js (App Router) · TypeScript · Tailwind CSS · Lucide React · Supabase(선택) · SVG 벡터 그래픽
 
 ## 실행
 
@@ -97,19 +97,18 @@ npm run dev          # http://localhost:3000 (항상 3000번으로 고정, 사�
 ```
 src/
 ├─ data/catalog/  마스터 데이터: tribes · rewards · items · characters · stages(장면·도서관 단계·지역)
-│                 puzzles · bosses · timeline · tokens(도트 팔레트) · art(SVG 원본) · index(방어적 조회)
+│                 puzzles · bosses · timeline · tokens(외곽선·팔레트) · art(SVG 원본) · index(방어적 조회)
 ├─ utils/         migration (schemaVersion 1→2→3, 정규화)
 ├─ lib/           types · progress(보상·해금·보스 계산) · storage · merge · backup · supabase · cloudSync · josa
-│  └─ pixel/      pixelize (SVG → 16비트 도트 변환, 팔레트 양자화·외곽선·디더링)
 ├─ store/         AppStateProvider (전역 상태 + 동기화)
-└─ components/    pixel(도트 캐릭터·장면·퍼즐) · profile(전환·온보딩) · stage · tabs · parent · ui
+└─ components/    art(카툰 캐릭터·장면·퍼즐) · profile(전환·온보딩) · stage · tabs · parent · ui
 supabase/schema.sql
 ```
 
-그림은 SVG로 그리고, 화면에 보일 때 캔버스에서 작은 격자(캐릭터 64×64, 장면 160×96)로 줄인 뒤 도트 팔레트로 칠해 `image-rendering: pixelated` 로 크게 보여 줍니다.
+그림은 모두 SVG 벡터 그대로 그려져 어떤 화면에서도 선명합니다. 캐릭터와 착용 아이템은 2등신 카툰 스타일에 짙은 네이비(`#2D2A3E`) 둥근 외곽선과 흰색 스티커 테두리를 두르고, 아직 색을 되찾지 못한 도서관은 흑백 선화로 보이다가 책을 읽을 때마다 색이 '팡' 하고 채워집니다. 글꼴은 기기에 들어 있는 한글 고딕(산세리프) 폰트를 씁니다.
 
 새 아이템·캐릭터·종족·퍼즐·보스를 추가하는 방법은 [CONTENT_EXPANSION_GUIDE.md](CONTENT_EXPANSION_GUIDE.md)를 참고하세요.
 
 ## 라이선스 · 크레딧
 
-- 폰트: [Galmuri](https://github.com/quiple/galmuri) by Lee Minseo (quiple) — SIL Open Font License 1.1
+- 그림: 모두 이 프로젝트에서 직접 그린 SVG입니다. 별도 폰트 파일은 쓰지 않습니다(기기 기본 고딕 폰트).

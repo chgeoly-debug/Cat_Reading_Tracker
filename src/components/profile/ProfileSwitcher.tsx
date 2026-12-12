@@ -21,25 +21,25 @@ export function ProfileSwitcher({ open, onClose, onPick, onAdd }: { open: boolea
             <li key={p.childProfileId}>
               <button
                 onClick={() => onPick(p)}
-                className={`px-btn relative flex w-full flex-col items-center gap-1 px-2 py-3 ${on ? "bg-[#FFF1B3]" : "bg-white"}`}
+                className={`ui-btn relative flex w-full flex-col items-center gap-1 px-2 py-3 ${on ? "bg-[#FFF3A8]" : "bg-white"}`}
                 aria-pressed={on}
               >
                 <span className="text-3xl">{profileEmoji(p)}</span>
                 <span className="max-w-full truncate text-sm font-bold">{p.name}</span>
-                {p.profileType === "parent" ? <span className="text-[10px] text-ink/60">부모 플레이어</span> : <TribeBadge tribe={p.selectedTribe} />}
-                <span className="text-[10px] text-ink/60">🍬 {candies} · 📚 {worldProgress.profiles[p.childProfileId]?.stats.total ?? 0}권</span>
+                {p.profileType === "parent" ? <span className="text-[10px] text-ink/70">부모 플레이어</span> : <TribeBadge tribe={p.selectedTribe} />}
+                <span className="text-[10px] text-ink/70">🍬 {candies} · 📚 {worldProgress.profiles[p.childProfileId]?.stats.total ?? 0}권</span>
                 {on && (
-                  <span className="px-chip absolute right-1 top-1 bg-[#5FAE84] p-0.5 text-white">
+                  <span className="ui-chip absolute right-1 top-1 bg-[#2FB872] p-0.5 text-white">
                     <Check size={12} strokeWidth={3} />
                   </span>
                 )}
-                {locked && <Lock size={13} className="absolute right-2 top-2 text-ink/50" aria-label="PIN 필요" />}
+                {locked && <Lock size={13} className="absolute right-2 top-2 text-ink/65" aria-label="PIN 필요" />}
               </button>
             </li>
           );
         })}
         <li>
-          <button onClick={onAdd} className="px-btn flex h-full min-h-[120px] w-full flex-col items-center justify-center gap-1 bg-[#F4EFE6] px-2 py-3 text-sm font-bold text-ink/70">
+          <button onClick={onAdd} className="ui-btn flex h-full min-h-[120px] w-full flex-col items-center justify-center gap-1 bg-[#F3F1F8] px-2 py-3 text-sm font-bold text-ink/70">
             <UserPlus size={26} />
             가족 추가
             <span className="text-[10px] font-normal">(부모님 PIN)</span>

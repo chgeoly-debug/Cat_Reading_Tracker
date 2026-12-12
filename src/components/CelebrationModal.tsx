@@ -2,14 +2,14 @@
 
 import type { ReactNode } from "react";
 import { Modal } from "@/components/ui/Modal";
-import { PixelCharacter, PixelItem, PixelScene } from "@/components/pixel/PixelArt";
+import { CharacterArt, ItemArt, SceneArt } from "@/components/art/Art";
 import { useAppState, type Unlock } from "@/store/AppStateProvider";
 import { LIBRARY_SCENE_ID, REGIONS, STAGES, getCharacterSafe, getItemSafe, getStageSafe, isKnownCharacter, isKnownStage } from "@/data/catalog";
 import { conditionLabel } from "@/lib/progress";
 import { josa } from "@/lib/josa";
 import { RARITY } from "@/components/tabs/Wardrobe";
 
-const CONFETTI = ["#E05A4F", "#F28C38", "#F9D56E", "#5FAE84", "#4FA3D1", "#9C7BD0", "#F7A1C4"];
+const CONFETTI = ["#FF5A5F", "#FF9F43", "#FFD43B", "#2FB872", "#4FA3D1", "#9C7BD0", "#FF8FB8"];
 const KIND_LABEL: Record<Unlock["kind"], string> = {
   item: "새 아이템",
   character: "새 동물 사서",
@@ -29,7 +29,7 @@ function UnlockCard({ u }: { u: Unlock }) {
     case "item": {
       const item = getItemSafe(u.id);
       if (!item) return null;
-      preview = <PixelItem itemId={item.id} className="h-full w-full" />;
+      preview = <ItemArt itemId={item.id} className="h-full w-full" />;
       name = `${RARITY[item.rarity].label ? `[${RARITY[item.rarity].label}] ` : ""}${item.name}`;
       sub = `🔓 ${conditionLabel(item.condition)}`;
       break;
@@ -37,7 +37,7 @@ function UnlockCard({ u }: { u: Unlock }) {
     case "character": {
       if (!isKnownCharacter(u.id)) return null;
       const c = getCharacterSafe(u.id);
-      preview = <PixelCharacter character={c} equipped={{}} happy className="h-full w-full" />;
+      preview = <CharacterArt character={c} equipped={{}} happy className="h-full w-full" />;
       name = c.name;
       sub = c.description;
       break;
@@ -45,7 +45,7 @@ function UnlockCard({ u }: { u: Unlock }) {
     case "stage": {
       if (!isKnownStage(u.id)) return null;
       const s = getStageSafe(u.id);
-      preview = <PixelScene sceneId={LIBRARY_SCENE_ID} level={s.coloredGroups} />;
+      preview = <SceneArt sceneId={LIBRARY_SCENE_ID} level={s.coloredGroups} animateFrom={s.coloredGroups - 1} />;
       name = `${s.name} ${s.percent}%`;
       sub = s.description;
       break;
@@ -53,7 +53,7 @@ function UnlockCard({ u }: { u: Unlock }) {
     case "region": {
       const r = REGIONS.find((x) => x.id === u.id);
       if (!r?.sceneId) return null;
-      preview = <PixelScene sceneId={r.sceneId} level={u.amount ?? 1} />;
+      preview = <SceneArt sceneId={r.sceneId} level={u.amount ?? 1} animateFrom={(u.amount ?? 1) - 1} />;
       name = `${r.name} ${(u.amount ?? 0) * 25}%`;
       sub = "먹물로 마을에 색이 돌아왔어요!";
       break;
@@ -80,8 +80,8 @@ function UnlockCard({ u }: { u: Unlock }) {
       break;
   }
   return (
-    <li className="px-box flex flex-col items-center gap-1 bg-[#FFF1B3] p-2">
-      <span className="px-chip self-start bg-[#F7A65A] px-1.5 text-[10px] font-bold">{KIND_LABEL[u.kind]}</span>
+    <li className="ui-card flex flex-col items-center gap-1 bg-[#FFF3A8] p-2">
+      <span className="ui-chip self-start bg-[#FFB347] px-1.5 text-[10px] font-bold">{KIND_LABEL[u.kind]}</span>
       <div className="relative flex h-20 w-full items-center justify-center overflow-hidden bg-white">{preview}</div>
       <span className="text-center text-[13px] font-bold">{name}</span>
       <span className="text-center text-[10px] leading-snug text-ink/70">{sub}</span>
@@ -119,14 +119,14 @@ export function CelebrationModal({ onGoCollection }: { onGoCollection: () => voi
 
       <div className="relative flex flex-col items-center gap-3 text-center">
         <div className="anim-wiggle text-5xl">{onlyStage ? "🌈" : "🎉"}</div>
-        <h2 className="text-lg font-bold text-[#D9682B]">{onlyStage ? "잃어버린 색깔이 돌아왔어요!" : "새로운 선물이 도착했어요!"}</h2>
+        <h2 className="text-lg font-bold text-[#E8661C]">{onlyStage ? "잃어버린 색깔이 돌아왔어요!" : "새로운 선물이 도착했어요!"}</h2>
         <ul className={`grid w-full gap-3 p-1 ${list.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
           {list.map((u) => (
             <UnlockCard key={`${u.kind}:${u.id}`} u={u} />
           ))}
         </ul>
         <div className="mt-1 grid w-full grid-cols-2 gap-3 px-1">
-          <button onClick={dismissCelebration} className="px-btn bg-white py-2.5 text-sm font-bold">
+          <button onClick={dismissCelebration} className="ui-btn bg-white py-2.5 text-sm font-bold">
             {itemIds.length || newFriend || toCollection ? "나중에" : "닫기"}
           </button>
           <button
@@ -136,7 +136,7 @@ export function CelebrationModal({ onGoCollection }: { onGoCollection: () => voi
               dismissCelebration();
               if (toCollection && !itemIds.length && !newFriend) onGoCollection();
             }}
-            className="px-btn bg-[#F7A65A] py-2.5 text-sm font-bold"
+            className="ui-btn bg-[#FFB347] py-2.5 text-sm font-bold"
           >
             {newFriend ? "같이 놀기" : itemIds.length ? "바로 입어보기" : toCollection ? "🧩 도감 보기" : "멋져요!"}
           </button>

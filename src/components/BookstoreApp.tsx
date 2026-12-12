@@ -54,7 +54,7 @@ export function BookstoreApp() {
       <TopStage onProfiles={() => setProfilesOpen(true)} onCandy={() => setCandyOpen(true)} onParentMode={() => withParent({ kind: "parent" })} />
 
       {/* 하단 60%: 탭 */}
-      <section className="relative flex min-h-0 flex-1 flex-col border-t-4 border-ink bg-cream">
+      <section className="relative flex min-h-0 flex-1 flex-col z-10 bg-cream shadow-[0_-6px_16px_rgba(45,42,62,0.18)]">
         <div className="px-4 pt-4">
           <TabBar tab={tab} onChange={setTab} badge={{ shelf: pending, collection: progress.recruitAvailable ? "!" : undefined }} />
         </div>
