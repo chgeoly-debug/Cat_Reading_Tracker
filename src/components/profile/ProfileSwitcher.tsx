@@ -39,7 +39,7 @@ export function ProfileSwitcher({ open, onClose, onPick, onAdd }: { open: boolea
           );
         })}
         <li>
-          <button onClick={onAdd} className="ui-btn flex h-full min-h-[120px] w-full flex-col items-center justify-center gap-1 bg-[#F3F1F8] px-2 py-3 text-sm font-bold text-ink/70">
+          <button onClick={onAdd} className="ui-btn flex h-full min-h-[120px] w-full flex-col items-center justify-center gap-1 bg-[#FFF1E2] px-2 py-3 text-sm font-bold text-ink/70">
             <UserPlus size={26} />
             가족 추가
             <span className="text-[10px] font-normal">(부모님 PIN)</span>

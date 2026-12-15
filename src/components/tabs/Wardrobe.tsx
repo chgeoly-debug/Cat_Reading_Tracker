@@ -9,10 +9,10 @@ import { affinityLevel, affinityProgress, conditionLabel, conditionUnit, getProg
 import { CharacterArt, ItemArt, SceneArt } from "@/components/art/Art";
 
 export const RARITY: Record<Rarity, { label: string; bg: string; ring: string }> = {
-  common: { label: "", bg: "#FFFFFF", ring: "#2D2A3E" },
-  rare: { label: "희귀", bg: "#BFE8FF", ring: "#3FA9F5" },
-  legendary: { label: "전설", bg: "#FFF3A8", ring: "#E8661C" },
-  special: { label: "주말 특별", bg: "#FFB3C8", ring: "#E0384A" },
+  common: { label: "", bg: "#FFFFFF", ring: "#FED7AA" },
+  rare: { label: "희귀", bg: "#EBF8FF", ring: "#90CDF4" },
+  legendary: { label: "전설", bg: "#FEFCBF", ring: "#F6AD55" },
+  special: { label: "주말 특별", bg: "#FFF5F7", ring: "#F687B3" },
 };
 
 function useShake() {
@@ -32,7 +32,7 @@ export function LockedInfo({ label, current, target, unit = "권" }: { label: st
       <span className="flex items-center gap-1 text-[11px] font-bold text-[#E0384A]">
         <Lock size={11} /> {label}
       </span>
-      <span className="ui-chip mx-0.5 h-2 bg-[#F3F1F8]">
+      <span className="ui-chip mx-0.5 h-2 bg-[#FFF1E2]">
         <span className="ui-bar block h-full bg-[#FFD43B]" style={{ width: `${target ? (current / target) * 100 : 0}%` }} />
       </span>
       <span className="text-[10px] text-ink/65">
@@ -116,7 +116,7 @@ function PartnerPicker() {
               aria-pressed={on}
               className={`ui-btn relative flex w-32 shrink-0 flex-col text-left ${on ? "bg-[#FFF3A8]" : "bg-white"} ${disabled ? "opacity-60" : ""} ${shake === c.id ? "anim-shake" : ""}`}
             >
-              <div className="relative h-24 bg-[#F3F1F8]">
+              <div className="relative h-24 bg-[#FFF1E2]">
                 <CharacterArt character={c} equipped={open && isMain ? profile.equipped : {}} dim={!open} idle={isMain || isBuddy} className="h-full w-full" />
                 {isMain && <span className="ui-chip absolute right-1 top-1 bg-[#E8661C] px-1 text-[10px] font-bold text-white">⭐ 메인</span>}
                 {isBuddy && <span className="ui-chip absolute right-1 top-1 bg-[#2FB872] px-1 text-[10px] font-bold text-white">🤝 파트너</span>}
@@ -128,7 +128,7 @@ function PartnerPicker() {
                 </span>
                 {open ? (
                   mode === "buddy" ? (
-                    <span className="text-[10px] leading-snug text-[#3B4BA8]">
+                    <span className="text-[10px] leading-snug text-orange-600">
                       <b>{c.passive.name}</b> · {c.passive.description}
                     </span>
                   ) : (
@@ -170,7 +170,7 @@ function WorldCard() {
         <SceneArt sceneId={scene.sceneId ?? LIBRARY_SCENE_ID} level={scene.level} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 p-3">
-        <span className="text-[11px] font-bold text-[#3B4BA8]">📍 지금 머무는 마을</span>
+        <span className="text-[11px] font-bold text-orange-600">📍 지금 머무는 마을</span>
         <span className="text-sm font-bold">
           {region.emoji} {region.resource === "library" ? `${stage.name} (${stage.percent}%)` : `${region.name} (${scene.percent}%)`}
         </span>
@@ -224,7 +224,7 @@ export function Wardrobe() {
                 className={`ui-btn relative flex flex-col text-left ${shake === item.id ? "anim-shake" : ""}`}
                 style={{ background: worn ? "#FFF3A8" : has ? r.bg : "#FFFFFF", ["--ring" as string]: r.ring }}
               >
-                <div className={`relative flex aspect-[4/3] items-center justify-center ${item.slot === "background" ? "" : "bg-[#F3F1F8]/70 p-2"}`}>
+                <div className={`relative flex aspect-[4/3] items-center justify-center ${item.slot === "background" ? "" : "bg-[#FFF1E2]/70 p-2"}`}>
                   <ItemArt itemId={item.id} locked={!has} className="h-full w-full" />
                   {!has && (
                     <span className="absolute inset-0 flex items-center justify-center">

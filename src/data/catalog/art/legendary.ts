@@ -1,7 +1,7 @@
 // 전설(비밀 퍼즐 보상) · 주말 특별(주간 보스 보상) 아이템 SVG 마크업
 // 좌표계 0 0 200 200, 기준 캐릭터 '모모' 위에 맞춤 (정수리 y≈45, 목 y≈132, 오른발 120,188)
 
-const O = "#2D2A3E";
+const O = "#5C3A21";
 
 const star = (x: number, y: number, r: number, fill: string) =>
   `<path d="M${x} ${y - r} L${x + r * 0.3} ${y - r * 0.3} L${x + r} ${y} L${x + r * 0.3} ${y + r * 0.3} L${x} ${y + r} L${x - r * 0.3} ${y + r * 0.3} L${x - r} ${y} L${x - r * 0.3} ${y - r * 0.3} Z" fill="${fill}" stroke="${O}" stroke-width="1.5"/>`;

@@ -111,16 +111,16 @@ export function TopStage({ onProfiles, onCandy, onParentMode }: { onProfiles: ()
       {/* 헤더 */}
       <header className="absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 p-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <button onClick={onProfiles} className="ui-btn flex items-center gap-1 bg-paper px-2.5 py-1.5 text-sm font-bold" aria-label="프로필 바꾸기">
+          <button onClick={onProfiles} className="flex items-center gap-1 rounded-full bg-white/85 shadow-sm backdrop-blur transition active:scale-95 px-3 py-1.5 text-sm font-bold text-orange-600" aria-label="프로필 바꾸기">
             <span>{profileEmoji(profile)}</span>
             <span className="max-w-[5.5rem] truncate">{profile.name}</span>
             <ChevronDown size={14} />
           </button>
-          <span className="ui-chip bg-[#BFE8FF] px-2 py-1 text-xs font-bold" title={`${region.name} 복원 ${scene.percent}%`}>
+          <span className="rounded-full bg-white/85 px-2.5 py-1 text-xs font-bold text-slate-600 shadow-sm backdrop-blur" title={`${region.name} 복원 ${scene.percent}%`}>
             {region.emoji} <span className="hidden sm:inline">{region.name} </span>
             {scene.percent}%
           </span>
-          <button onClick={onCandy} className="ui-btn bg-[#FFB3C8] px-2 py-1 text-xs font-bold" aria-label={`별사탕 ${progress.starCandies}개`}>
+          <button onClick={onCandy} className="rounded-full bg-white/85 shadow-sm backdrop-blur transition active:scale-95 px-2.5 py-1 text-xs font-bold text-rose-500" aria-label={`별사탕 ${progress.starCandies}개`}>
             🍬 {Math.max(0, progress.starCandies)}
           </button>
           {cloud.email &&
@@ -130,9 +130,9 @@ export function TopStage({ onProfiles, onCandy, onParentMode }: { onProfiles: ()
               <Cloud size={16} className={`text-white ${cloud.status === "syncing" ? "animate-pulse" : ""}`} aria-label="클라우드에 저장 중" />
             ))}
         </div>
-        <button onClick={onParentMode} className="ui-btn flex shrink-0 items-center gap-1 bg-[#D7C4FF] px-2.5 py-1.5 text-xs font-bold">
-          <Lock size={13} /> 부모 모드
-          {pendingAll > 0 && <span className="ui-chip ml-0.5 bg-[#FF5A5F] px-1 text-[10px] text-white">{pendingAll}</span>}
+        <button onClick={onParentMode} className="flex shrink-0 items-center gap-1 rounded-full bg-white/85 shadow-sm backdrop-blur transition active:scale-95 px-3 py-1.5 text-xs font-bold text-slate-600">
+          <Lock size={13} className="text-indigo-500" /> 부모 모드
+          {pendingAll > 0 && <span className="ml-0.5 rounded-full bg-rose-500 px-1.5 text-[11px] text-white">{pendingAll}</span>}
         </button>
       </header>
 

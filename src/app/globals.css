@@ -1,57 +1,58 @@
 @import "tailwindcss";
 
 @theme {
-  /* 깔끔한 산세리프 고딕: 기기에 있는 한글 고딕 폰트를 그대로 씀 (추가 다운로드 없음) */
-  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Segoe UI", system-ui, sans-serif;
-  --font-display: var(--font-sans);
-  /* 카툰 스티커 UI 색 */
-  --color-ink: #2d2a3e;
-  --color-paper: #fff8ec;
-  --color-cream: #fff1de;
-  --color-night: #3b4ba8;
-  --color-dusk: #5468e0;
-  --color-star: #ffd43b;
-  --color-candy: #ff8fb8;
+  /* 처음 버전의 글꼴: 제목·버튼은 둥근 '주아', 본문은 '고운돋움' (layout.tsx 에서 불러옴) */
+  --font-display: var(--font-jua), "Apple SD Gothic Neo", sans-serif;
+  --font-sans: var(--font-gowun), "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  /* 처음 버전의 포근한 크림·오렌지 UI 색 */
+  --color-ink: #334155;
+  --color-paper: #ffffff;
+  --color-cream: #fff8ef;
+  --color-night: #fdecd8;
+  --color-dusk: #fb923c;
+  --color-star: #f6c343;
+  --color-candy: #fbb6ce;
 }
 
 html,
 body {
-  background: #3b4ba8;
+  background: #fdecd8;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
 }
 
 body {
   font-family: var(--font-sans);
-  color: #2d2a3e;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  letter-spacing: -0.01em;
+  color: #334155;
   word-break: keep-all;
 }
 
-/* ── 둥근 카툰 UI ─────────────────────────────
-   --ring : 테두리 색 (기본: 연한 네이비)
-   ui-card : 카드·패널·말풍선 (rounded-2xl + 부드러운 그림자)
-   ui-btn  : 누르는 버튼 (rounded-2xl + 아래쪽 입체 그림자, 누르면 쏙 들어감)
+/* 아이 친화적인 굵은 글씨는 둥근 디스플레이 폰트로 (처음 버전과 같음) */
+.font-bold,
+.font-extrabold,
+.font-black,
+button {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+/* ── 둥근 UI ─────────────────────────────
+   --ring : 테두리 색 (기본: 연한 오렌지)
+   ui-card : 카드·패널·말풍선 (흰 바탕 + 연한 오렌지 테두리 + 은은한 그림자)
+   ui-btn  : 누르는 버튼 (둥근 모서리, 누르면 살짝 작아짐)
    ui-chip : 작은 배지·진행 막대 틀 (알약 모양)
    ──────────────────────────────────────────── */
 .ui-card {
-  --ring: rgb(45 42 62 / 0.14);
+  --ring: #fed7aa;
   border: 2px solid var(--ring);
   border-radius: 1rem;
-  box-shadow:
-    0 2px 4px rgb(45 42 62 / 0.06),
-    0 8px 20px rgb(45 42 62 / 0.1);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.04);
 }
 .ui-btn {
-  --ring: rgb(45 42 62 / 0.18);
+  --ring: rgb(234 88 12 / 0.18);
   border: 2px solid var(--ring);
   border-radius: 1rem;
-  box-shadow:
-    0 3px 0 rgb(45 42 62 / 0.16),
-    0 6px 14px rgb(45 42 62 / 0.12),
-    inset 0 2px 0 rgb(255 255 255 / 0.55);
+  box-shadow: 0 4px 10px rgb(251 146 60 / 0.18);
   transition:
     transform 120ms ease,
     box-shadow 120ms ease,
@@ -61,14 +62,11 @@ body {
   filter: brightness(1.03);
 }
 .ui-btn:active:not(:disabled) {
-  transform: translateY(2px) scale(0.98);
-  box-shadow:
-    0 1px 0 rgb(45 42 62 / 0.16),
-    0 2px 6px rgb(45 42 62 / 0.12),
-    inset 0 2px 0 rgb(255 255 255 / 0.4);
+  transform: scale(0.97);
+  box-shadow: 0 1px 3px rgb(251 146 60 / 0.15);
 }
 .ui-btn:focus-visible {
-  outline: 3px solid #3fa9f5;
+  outline: 3px solid #fb923c;
   outline-offset: 2px;
 }
 .ui-btn:disabled {
@@ -76,30 +74,26 @@ body {
   opacity: 0.55;
 }
 .ui-chip {
-  --ring: rgb(45 42 62 / 0.16);
+  --ring: #fed7aa;
   border: 1.5px solid var(--ring);
   border-radius: 9999px;
   overflow: hidden;
 }
-/* 진행 막대: 반짝이는 줄무늬 */
 .ui-bar {
   border-radius: 9999px;
-  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.45) 0 40%, transparent 40%);
 }
 
-/* ── 스티커 효과: 흰색 테두리 + 부드러운 그림자 ─────────── */
+/* ── 그림 그림자: 처음 버전처럼 은은한 그림자만 ─────────── */
 .sticker {
-  filter: drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff) drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff)
-    drop-shadow(0 5px 6px rgb(45 42 62 / 0.28));
+  filter: drop-shadow(0 4px 3px rgb(0 0 0 / 0.07)) drop-shadow(0 2px 2px rgb(0 0 0 / 0.06));
 }
 .sticker-sm {
-  filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff)
-    drop-shadow(0 3px 3px rgb(45 42 62 / 0.22));
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.08));
 }
-/* 잠긴 캐릭터: 어두운 실루엣 + 흰 테두리 */
+/* 잠긴 캐릭터: 어두운 실루엣 */
 .sticker-dim {
-  filter: saturate(0) brightness(0.3) drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff);
-  opacity: 0.85;
+  filter: saturate(0) brightness(0.35);
+  opacity: 0.6;
 }
 /* 움직이지 않는 그림 (잠긴 그림·작은 카드) */
 .still *,
@@ -214,7 +208,7 @@ svg .anim-balloon { animation: balloon 3s ease-in-out infinite; }
   100% { opacity: 0; background-position: 160% 0; }
 }
 .anim-restore {
-  background: linear-gradient(100deg, transparent 30%, rgb(255 243 168 / 0.7) 50%, transparent 70%);
+  background: linear-gradient(100deg, transparent 30%, rgb(254 252 191 / 0.7) 50%, transparent 70%);
   background-size: 200% 100%;
   animation: restore 1.6s ease-out forwards;
 }

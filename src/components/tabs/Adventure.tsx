@@ -42,7 +42,7 @@ function WorldMap({ selected, onSelect }: { selected: string; onSelect: (id: str
           "M40 22 Q44 10 58 12 Q72 10 74 24 Q74 36 60 38 Q44 38 40 22 Z",
           "M76 34 Q80 24 90 28 Q98 34 94 46 Q86 52 80 46 Q74 42 76 34 Z",
         ].map((d, i) => (
-          <path key={i} d={d} fill={i === 2 ? "#E8E2FF" : i === 3 ? "#FFE3B8" : "#B8F2D8"} stroke="#2D2A3E" strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          <path key={i} d={d} fill={i === 2 ? "#E8E2FF" : i === 3 ? "#FFE3B8" : "#B8F2D8"} stroke="#5C3A21" strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         ))}
         {roads.map(([a, b]) => {
           const on = open.has(a.id) && open.has(b.id);
@@ -79,7 +79,7 @@ function WorldMap({ selected, onSelect }: { selected: string; onSelect: (id: str
             style={{ left: `${r.mapPos.x}%`, top: `${r.mapPos.y}%` }}
           >
             <span
-              className={`ui-btn relative flex h-11 w-11 items-center justify-center text-2xl sm:h-14 sm:w-14 sm:text-3xl ${isOpen ? (here ? "bg-[#FFF3A8]" : "bg-white") : "bg-[#E3E0EC] grayscale"} ${sel ? "anim-pop" : ""}`}
+              className={`ui-btn relative flex h-11 w-11 items-center justify-center text-2xl sm:h-14 sm:w-14 sm:text-3xl ${isOpen ? (here ? "bg-[#FFF3A8]" : "bg-white") : "bg-[#EDE4DA] grayscale"} ${sel ? "anim-pop" : ""}`}
               style={sel ? { ["--ring" as string]: "#E8661C", outline: "3px solid #FFB347", outlineOffset: "2px" } : undefined}
             >
               <span className={isOpen ? "" : "opacity-50"}>{r.emoji}</span>
@@ -89,7 +89,7 @@ function WorldMap({ selected, onSelect }: { selected: string; onSelect: (id: str
                 </span>
               )}
             </span>
-            <span className={`ui-chip whitespace-nowrap px-1.5 text-[10px] font-bold ${isOpen ? "bg-white" : "bg-[#F3F1F8] text-ink/60"}`}>{r.name}</span>
+            <span className={`ui-chip whitespace-nowrap px-1.5 text-[10px] font-bold ${isOpen ? "bg-white" : "bg-[#FFF1E2] text-ink/60"}`}>{r.name}</span>
           </button>
         );
       })}
@@ -138,7 +138,7 @@ function TownItems({ regionId }: { regionId: string }) {
           const r = RARITY[item.rarity];
           return (
             <div key={item.id} className="ui-card flex flex-col p-1.5" style={{ background: has ? r.bg : "#FFFFFF" }}>
-              <div className="relative flex aspect-square items-center justify-center bg-[#F3F1F8]/70 p-1">
+              <div className="relative flex aspect-square items-center justify-center bg-[#FFF1E2]/70 p-1">
                 <ItemArt itemId={item.id} locked={!has} className="h-full w-full" />
                 {has && (
                   <span className="ui-chip absolute right-0.5 top-0.5 bg-[#2FB872] p-0.5 text-white">
@@ -181,7 +181,7 @@ function TownQuests({ regionId }: { regionId: string }) {
                   {q.goal.genre ? ` ${GENRE_META[q.goal.genre].emoji}` : ""}
                 </span>
                 {!complete && (
-                  <span className="ui-chip h-2 bg-[#F3F1F8]">
+                  <span className="ui-chip h-2 bg-[#FFF1E2]">
                     <span className="ui-bar block h-full bg-[#FFD43B]" style={{ width: `${(current / target) * 100}%` }} />
                   </span>
                 )}
@@ -224,7 +224,7 @@ function TownBoss({ regionId }: { regionId: string }) {
 
   return (
     <Section title="👾 마을 보스" sub={defeated ? "정화 완료!" : appeared ? `HP ${left} / ${boss.hp}` : "퀘스트를 끝내면 나타나요"}>
-      <div className="ui-card flex flex-col gap-2.5 p-3" style={{ background: defeated ? "#D7C4FF" : appeared ? "#4A4560" : "#F3F1F8" }}>
+      <div className="ui-card flex flex-col gap-2.5 p-3" style={{ background: defeated ? "#D7C4FF" : appeared ? "#6B4F3A" : "#FFF1E2" }}>
         <div className="flex items-center gap-3">
           <div className={`h-24 w-24 shrink-0 ${appeared && !defeated ? "anim-float" : ""} ${appeared ? "" : "opacity-35 grayscale"}`}>
             <SpriteArt asset={defeated ? boss.purifiedArt : boss.art} className="h-full w-full" />
@@ -236,7 +236,7 @@ function TownBoss({ regionId }: { regionId: string }) {
             </span>
             {appeared && !defeated && (
               <>
-                <span className="ui-chip mt-1 h-3 bg-[#2D2A3E]" style={{ ["--ring" as string]: "#2D2A3E" }}>
+                <span className="ui-chip mt-1 h-3 bg-[#5C3A21]" style={{ ["--ring" as string]: "#5C3A21" }}>
                   <span className="ui-bar block h-full bg-[#FF5A5F] transition-[width] duration-700" style={{ width: `${(left / boss.hp) * 100}%` }} />
                 </span>
                 <span className="text-[11px] opacity-85">이 마을에서 책 1권 = 데미지 1 · 약점 {weak} +1</span>
@@ -274,7 +274,7 @@ function TownPanel({ regionId }: { regionId: string }) {
           {scene.sceneId ? (
             <SceneArt sceneId={scene.sceneId} level={isOpen ? scene.level : 0} />
           ) : (
-            <div className="flex h-full items-center justify-center bg-[#E3E0EC] text-4xl opacity-60">{r.emoji}</div>
+            <div className="flex h-full items-center justify-center bg-[#EDE4DA] text-4xl opacity-60">{r.emoji}</div>
           )}
           {isOpen && scene.sceneId && <span className="ui-chip absolute right-1.5 top-1.5 bg-white px-1.5 text-[11px] font-bold">🌈 {scene.percent}%</span>}
         </div>

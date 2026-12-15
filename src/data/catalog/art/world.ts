@@ -217,7 +217,7 @@ export const VILLAGE_LANTERNS = `
     })
     .join("")}
   <path d="M200 186 V150" ${line(3.5)}/>
-  <path d="M200 150 H228 Q222 158 228 166 H200 Z" fill="#2D2A3E" ${SD}/>
+  <path d="M200 150 H228 Q222 158 228 166 H200 Z" fill="#5C3A21" ${SD}/>
 `;
 
 // ── 주간 보스: 먼지 뭉치 몬스터 (좌표계 0 0 200 200) ─────────

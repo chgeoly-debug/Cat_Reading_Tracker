@@ -63,7 +63,7 @@ function Puzzles() {
         {PUZZLES.map((p, i) => {
           const s = progress.puzzles[i];
           return (
-            <span key={p.id} className={`ui-chip flex-1 px-1 py-1 text-center text-[10px] ${s.complete ? "bg-[#B8F2D8]" : i === curIdx ? "bg-[#FFF3A8]" : "bg-[#F3F1F8] text-ink/65"}`}>
+            <span key={p.id} className={`ui-chip flex-1 px-1 py-1 text-center text-[10px] ${s.complete ? "bg-[#B8F2D8]" : i === curIdx ? "bg-[#FFF3A8]" : "bg-[#FFF1E2] text-ink/65"}`}>
               {s.complete ? "✅" : i === curIdx ? "⏳" : "🔒"} {p.name}
             </span>
           );
@@ -95,7 +95,7 @@ function Librarians() {
           const hiddenLocked = !!t.hidden && !isJoined;
           const hp = t.hidden ? getProgress(t.hidden.condition, progress.ctx) : null;
           return (
-            <div key={t.id} className="ui-card flex flex-col items-center gap-1 p-2" style={{ background: isJoined ? `${t.color}55` : "#F3F1F8" }}>
+            <div key={t.id} className="ui-card flex flex-col items-center gap-1 p-2" style={{ background: isJoined ? `${t.color}55` : "#FFF1E2" }}>
               <div className="relative h-20 w-20">
                 <CharacterArt character={leader} equipped={{}} dim={!isJoined} idle={isJoined} className="h-full w-full" />
                 {isJoined && (
@@ -151,7 +151,7 @@ function WeeklyBoss() {
   const left = Math.max(0, hp - damage);
   return (
     <Section title="👾 주간 협동 보스" sub={`정화 ${worldProgress.bossDefeats}번`}>
-      <div className="ui-card flex flex-col gap-3 p-3" style={{ background: defeated ? "#D7C4FF" : "#4A4560" }}>
+      <div className="ui-card flex flex-col gap-3 p-3" style={{ background: defeated ? "#D7C4FF" : "#6B4F3A" }}>
         <div className="flex items-center gap-3">
           <div className={`h-24 w-24 shrink-0 ${defeated ? "" : "anim-float"}`}>
             <SpriteArt asset={defeated ? boss.purifiedArt : boss.art} className="h-full w-full" />
@@ -159,7 +159,7 @@ function WeeklyBoss() {
           <div className={`flex min-w-0 flex-1 flex-col gap-1 ${defeated ? "" : "text-white"}`}>
             <span className="font-bold">{defeated ? `✨ ${boss.name} 정화 완료!` : boss.name}</span>
             <span className="text-[11px] leading-snug opacity-80">{defeated ? "이번 주 가족 모두 대단해요! 다음 주 월요일에 새 몬스터가 나타나요." : boss.description}</span>
-            <span className="ui-chip mt-1 h-3 bg-[#2D2A3E]" style={{ ["--ring" as string]: "#2D2A3E" }}>
+            <span className="ui-chip mt-1 h-3 bg-[#5C3A21]" style={{ ["--ring" as string]: "#5C3A21" }}>
               <span className="ui-bar block h-full bg-[#FF5A5F] transition-[width] duration-700" style={{ width: `${(left / hp) * 100}%` }} />
             </span>
             <span className="text-[11px] opacity-80">

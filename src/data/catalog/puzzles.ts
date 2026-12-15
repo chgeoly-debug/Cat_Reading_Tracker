@@ -17,7 +17,7 @@ function picture(bg: string, accent: string, itemId: string, box: string) {
     svgContent: `
       <rect width="200" height="200" fill="${bg}"/>
       <path d="M0 150 H200 V200 H0 Z" fill="#C97B3F"/>
-      ${[16, 46, 76, 106, 136, 166].map((bx, i) => `<rect rx="3" x="${bx}" y="${118 - (i % 3) * 6}" width="18" height="${32 + (i % 3) * 6}" fill="${i % 2 ? accent : "#FFF4E0"}" stroke="#2D2A3E" stroke-width="2" stroke-linejoin="round"/>`).join("")}
+      ${[16, 46, 76, 106, 136, 166].map((bx, i) => `<rect rx="3" x="${bx}" y="${118 - (i % 3) * 6}" width="18" height="${32 + (i % 3) * 6}" fill="${i % 2 ? accent : "#FFF4E0"}" stroke="#5C3A21" stroke-width="2" stroke-linejoin="round"/>`).join("")}
       <circle cx="100" cy="92" r="66" fill="#FFF1B3" opacity=".6"/>
       <svg x="20" y="12" width="160" height="160" viewBox="${vb}">${LEGENDARY_SVG[itemId] ?? ""}</svg>`,
   };

@@ -40,9 +40,9 @@ export function ParentPanel({ onExit, onAddProfile }: { onExit: () => void; onAd
   ];
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-center bg-[#2D2A3E]/60">
-      <div className="anim-slide-up flex h-full w-full max-w-md flex-col bg-[#F3F1F8]">
-        <header className="flex items-center justify-between bg-[#3B4BA8] px-4 py-3 text-white">
+    <div className="fixed inset-0 z-40 flex justify-center bg-slate-900/50">
+      <div className="anim-slide-up flex h-full w-full max-w-md flex-col bg-[#FFF1E2]">
+        <header className="flex items-center justify-between bg-indigo-600 px-4 py-3 text-white">
           <h2 className="flex items-center gap-2 text-lg font-bold">
             <ShieldCheck size={20} /> 부모 대시보드
           </h2>
@@ -70,7 +70,7 @@ export function ParentPanel({ onExit, onAddProfile }: { onExit: () => void; onAd
 
           <section>
             <h3 className="mb-2 font-bold">
-              확인을 기다리는 책 <span className="text-[#3B4BA8]">{pending.length}</span>권
+              확인을 기다리는 책 <span className="text-orange-600">{pending.length}</span>권
             </h3>
             {pending.length === 0 ? (
               <p className="ui-card bg-white p-6 text-center text-sm text-ink/65">모든 기록을 확인했어요 👍</p>
@@ -87,7 +87,7 @@ export function ParentPanel({ onExit, onAddProfile }: { onExit: () => void; onAd
                         <TribeBadge tribe={p.selectedTribe} />
                       </div>
                       <div className="flex items-center gap-3">
-                        <div className="ui-chip flex h-11 w-9 shrink-0 items-center justify-center bg-[#F3F1F8] text-lg">{g.emoji}</div>
+                        <div className="ui-chip flex h-11 w-9 shrink-0 items-center justify-center bg-[#FFF1E2] text-lg">{g.emoji}</div>
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-bold">{b.title}</p>
                           <div className="mt-0.5 flex items-center gap-2 text-[11px] text-ink/65">

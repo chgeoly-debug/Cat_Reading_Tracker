@@ -5,10 +5,11 @@ import { ANCHOR_PIVOTS, LINEART, getItemSafe, getSceneSafe } from "@/data/catalo
 import type { CharacterDefinition, Equipped, HybridAsset, WearableSlot } from "@/lib/types";
 
 // ─────────────────────────────────────────────
-// 카툰 스티커 그림 컴포넌트
+// 그림 컴포넌트 (클래식 스타일: 처음 버전의 그림체)
 //  모든 그림은 SVG 벡터 그대로 그려집니다 (부드러운 곡선, 어떤 화면 크기에서도 선명).
-//  - 캐릭터·착용 아이템: 흰색 스티커 테두리 + 부드러운 그림자 (globals.css 의 .sticker)
-//  - 색을 잃은 그림: SVG 필터로 '흑백 선화'(외곽선만 남은 색칠공부)로 바꿔 그림
+//  - 캐릭터·착용 아이템: 은은한 그림자만 (globals.css 의 .sticker)
+//  - 아직 못 얻은 아이템: 흐린 흑백 (처음 버전처럼 opacity-40 grayscale)
+//  - 색을 잃은 장면(도서관·마을): SVG 필터로 '흑백 선화'(외곽선만 남은 색칠공부)로 바꿔 그림
 // ─────────────────────────────────────────────
 
 /** 캐릭터 그림 영역: 좌표계 0 0 200 200 에 모자·풍선이 위로 나올 여유를 더함 */
@@ -170,8 +171,7 @@ export function ItemArt({ itemId, className = "", locked = false }: { itemId: st
       viewBox={item.previewViewBox}
       markup={assetMarkup(item.asset)}
       fit={isBg ? "slice" : "meet"}
-      lineart={locked}
-      className={`${isBg ? "" : "sticker-sm"} ${locked ? "still" : ""} ${className}`}
+      className={`${isBg ? "" : "sticker-sm"} ${locked ? "still opacity-40 grayscale" : ""} ${className}`}
     />
   );
 }
@@ -224,7 +224,7 @@ export function SceneArt({
   const markups = useMemo(() => scene.groups.map(assetMarkup), [scene]);
 
   return (
-    <div className={`absolute inset-0 overflow-hidden bg-[#F8F6F2] ${className}`}>
+    <div className={`absolute inset-0 overflow-hidden bg-[#FBF6EF] ${className}`}>
       {markups.map((m, i) => {
         const colored = i < lv;
         const popping = colored && pop !== null && i >= pop.from;
@@ -258,7 +258,7 @@ const STAR_PATH = "M12 1 Q13.6 10.4 23 12 Q13.6 13.6 12 23 Q10.4 13.6 1 12 Q10.4
 function Star({ color, className = "", style }: { color: string; className?: string; style?: CSSProperties }) {
   return (
     <svg viewBox="0 0 24 24" className={className} style={style} aria-hidden>
-      <path d={STAR_PATH} fill={color} stroke="#2D2A3E" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d={STAR_PATH} fill={color} stroke="#5C3A21" strokeWidth="1.6" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -317,7 +317,7 @@ export function PuzzleArt({ asset, pieces, className = "" }: { asset: HybridAsse
   const hw = vb.width / 2;
   const hh = vb.height / 2;
   return (
-    <div className={`grid grid-cols-2 gap-1 rounded-2xl bg-[#2D2A3E] p-1 shadow-md ${className}`}>
+    <div className={`grid grid-cols-2 gap-1 rounded-2xl bg-[#8B5A2B] p-1 shadow-md ${className}`}>
       {[0, 1, 2, 3].map((q) => {
         const on = q < pieces;
         const box = `${vb.x + (q % 2) * hw} ${vb.y + (q > 1 ? hh : 0)} ${hw} ${hh}`;
@@ -325,7 +325,7 @@ export function PuzzleArt({ asset, pieces, className = "" }: { asset: HybridAsse
         return (
           <div key={q} className={`relative aspect-square overflow-hidden ${corner} ${on ? "anim-pop" : ""}`}>
             <Svg viewBox={box} markup={markup} fit="slice" lineart={!on} className="absolute inset-0 h-full w-full" />
-            {!on && <span className="absolute inset-0 flex items-center justify-center text-xl font-bold text-[#4A4560]/70">?</span>}
+            {!on && <span className="absolute inset-0 flex items-center justify-center text-xl font-bold text-[#6B5444]/70">?</span>}
           </div>
         );
       })}

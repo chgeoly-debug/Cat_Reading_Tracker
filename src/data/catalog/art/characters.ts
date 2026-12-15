@@ -1,11 +1,11 @@
 // ─────────────────────────────────────────────
-// 캐릭터 SVG 레이어 (좌표계 0 0 200 200, 바닥선 y≈192) · 2D 카툰 스티커 스타일
+// 캐릭터 SVG 레이어 (좌표계 0 0 200 200, 바닥선 y≈192) · 클래식 스타일 (처음 버전의 그림체)
 //  back      : 꼬리·몸통 등 의상보다 뒤에 그려질 부분
 //  front     : 머리 등 의상보다 앞에 그려질 부분
 //  faceIdle  : 평소 표정 (눈은 class="anim-blink" 그룹 → 가끔 깜빡임)
 //  faceBlink : 눈 감은 표정
 //  faceHappy : 쓰다듬었을 때 표정
-// 2등신 비율: 큰 머리 + 작고 동그란 몸. 외곽선은 TOKENS.outline (#2D2A3E, 3px, 둥근 끝)
+// 2등신 비율: 큰 머리 + 작고 동그란 몸. 외곽선은 TOKENS.outline (#5C3A21, 3px, 둥근 끝)
 // 기준 캐릭터(모모)의 부위 위치: 머리 위 y≈45, 눈 78/122,88, 목 y≈135, 오른발 120,188
 //  → 착용 아이템이 이 위치에 맞춰 그려져 있으니 머리·눈·목 위치는 옮기지 마세요.
 // ─────────────────────────────────────────────
@@ -21,88 +21,83 @@ const S = `stroke="${INK}" stroke-width="${W}" stroke-linecap="round" stroke-lin
 const SD = `stroke="${INK}" stroke-width="${D}" stroke-linecap="round" stroke-linejoin="round"`;
 const line = (w: number, color: string = INK) => `stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none"`;
 
-/** 동그랗고 반짝이는 큰 눈 한 쌍 */
+/** 처음 버전 스타일의 눈: 짙은 갈색 타원 + 흰 하이라이트 하나 */
+const EYE = "#3B2414";
 function sparkleEyes(lx: number, rx: number, cy: number, w: number, h: number) {
+  const ew = w * 0.7;
+  const eh = h * 0.78;
   const eye = (cx: number) => `
-      <ellipse cx="${cx}" cy="${cy}" rx="${w}" ry="${h}" fill="${INK}"/>
-      <ellipse cx="${cx}" cy="${cy + h * 0.45}" rx="${w * 0.62}" ry="${h * 0.32}" fill="#5B5480"/>
-      <circle cx="${cx + w * 0.32}" cy="${cy - h * 0.36}" r="${w * 0.42}" fill="#fff"/>
-      <circle cx="${cx - w * 0.38}" cy="${cy + h * 0.34}" r="${w * 0.2}" fill="#fff"/>`;
+      <ellipse cx="${cx}" cy="${cy}" rx="${ew}" ry="${eh}" fill="${EYE}"/>
+      <circle cx="${cx + ew * 0.36}" cy="${cy - eh * 0.39}" r="${ew * 0.37}" fill="#fff"/>`;
   return `<g class="anim-blink">${eye(lx)}${eye(rx)}</g>`;
 }
 /** 감은 눈 (살짝 웃는 곡선) */
 const closedEyes = (lx: number, rx: number, cy: number, w: number) =>
-  `<path d="M${lx - w} ${cy} Q${lx} ${cy + w * 0.7} ${lx + w} ${cy} M${rx - w} ${cy} Q${rx} ${cy + w * 0.7} ${rx + w} ${cy}" ${line(4)}/>`;
+  `<path d="M${lx - w * 0.8} ${cy} Q${lx} ${cy + w * 0.6} ${lx + w * 0.8} ${cy} M${rx - w * 0.8} ${cy} Q${rx} ${cy + w * 0.6} ${rx + w * 0.8} ${cy}" ${line(3.5, EYE)}/>`;
 /** 웃는 눈 ^ ^ */
 const happyEyes = (lx: number, rx: number, cy: number, w: number) =>
-  `<path d="M${lx - w} ${cy + 2} Q${lx} ${cy - w * 1.1} ${lx + w} ${cy + 2} M${rx - w} ${cy + 2} Q${rx} ${cy - w * 1.1} ${rx + w} ${cy + 2}" ${line(4.5)}/>`;
-/** 핑크색 발그레 볼터치 */
-const cheeks = (lx: number, rx: number, cy: number, r = 9, opacity = 0.75) =>
-  `<ellipse cx="${lx}" cy="${cy}" rx="${r}" ry="${r * 0.6}" fill="${P.blush}" opacity="${opacity}"/>
-   <ellipse cx="${rx}" cy="${cy}" rx="${r}" ry="${r * 0.6}" fill="${P.blush}" opacity="${opacity}"/>
-   <path d="M${lx - 4} ${cy - 1} l2 2 M${lx + 1} ${cy - 1} l2 2 M${rx - 4} ${cy - 1} l2 2 M${rx + 1} ${cy - 1} l2 2" ${line(1.4, "#fff")} opacity=".8"/>`;
+  `<path d="M${lx - w * 0.8} ${cy + 2} Q${lx} ${cy - w} ${lx + w * 0.8} ${cy + 2} M${rx - w * 0.8} ${cy + 2} Q${rx} ${cy - w} ${rx + w * 0.8} ${cy + 2}" ${line(3.5, EYE)}/>`;
+/** 핑크색 볼터치 (평소엔 옅게, 기쁠 땐 진하게) */
+const cheeks = (lx: number, rx: number, cy: number, r = 9, opacity = 0.5) =>
+  `<ellipse cx="${lx}" cy="${cy}" rx="${r}" ry="${r * 0.6}" fill="${P.blush}" opacity="${opacity > 0.8 ? 0.85 : 0.5}"/>
+   <ellipse cx="${rx}" cy="${cy}" rx="${r}" ry="${r * 0.6}" fill="${P.blush}" opacity="${opacity > 0.8 ? 0.85 : 0.5}"/>`;
 /** 고양이 입 ω */
-const catMouth = (x: number, y: number) => `<path d="M${x} ${y} Q${x} ${y + 7} ${x - 7} ${y + 6} M${x} ${y} Q${x} ${y + 7} ${x + 7} ${y + 6}" ${line(2.5)}/>`;
+const catMouth = (x: number, y: number) => `<path d="M${x} ${y} Q${x} ${y + 7} ${x - 7} ${y + 6} M${x} ${y} Q${x} ${y + 7} ${x + 7} ${y + 6}" ${line(2)}/>`;
 /** 활짝 웃는 입 */
-const openMouth = (x: number, y: number, w = 8) =>
-  `<path d="M${x - w} ${y} Q${x} ${y + w * 1.6} ${x + w} ${y} Z" fill="#FF5A6E" ${SD}/><path d="M${x - w * 0.45} ${y + w * 0.75} Q${x} ${y + w * 0.4} ${x + w * 0.45} ${y + w * 0.75}" ${line(2, "#FFB3C1")}/>`;
+const openMouth = (x: number, y: number, w = 8) => `<path d="M${x - w} ${y} Q${x} ${y + w * 1.6} ${x + w} ${y} Z" fill="#E05A6E" ${SD}/>`;
 
 // ── 치즈냥 모모 (묘인족) ─────────────────────────
-// 자연스러운 치즈 태비 아기 고양이: 이마의 줄무늬, 흰 주둥이·가슴, 방울 달린 하늘색 리본 칼라
-const M = { fur: "#FFB347", stripe: "#F2801F", light: "#FFF8EC", pink: "#FF9EB5", ribbon: "#7CCBFF", ribbonDark: "#3FA9F5", bell: "#FFD43B" };
+// 처음 버전의 치즈 태비 고양이 그대로: 주황 털, 이마·볼 줄무늬, 크림색 주둥이·배
+const M = { fur: "#F7A65A", stripe: "#E08A3C", light: "#FFE7C7", pink: "#FF9EAA" };
+const MOMO_FACE_BASE = (happy: boolean) => `
+    <ellipse cx="64" cy="104" rx="9" ry="5.5" fill="${M.pink}" opacity="${happy ? 0.85 : 0.5}"/>
+    <ellipse cx="136" cy="104" rx="9" ry="5.5" fill="${M.pink}" opacity="${happy ? 0.85 : 0.5}"/>
+    <path d="M95 99 L105 99 L100 105 Z" fill="#F27C8E" stroke="${INK}" stroke-width="1"/>
+    ${happy
+      ? `<path d="M92 107 Q100 120 108 107 Z" fill="#E05A6E" stroke="${INK}" stroke-width="2"/>`
+      : `<path d="M100 105 Q100 112 93 111 M100 105 Q100 112 107 111" ${line(2)}/>`}
+    <path d="M74 104 L48 100 M74 109 L48 113 M126 104 L152 100 M126 109 L152 113" ${line(1.5)} opacity=".7"/>`;
 
 export const MOMO_ART = {
   back: `
-    <g class="anim-tail" style="transform-origin:134px 176px">
-      <path d="M134 176 C 180 178, 192 132, 170 108" stroke="${INK}" stroke-width="20" stroke-linecap="round" fill="none"/>
-      <path d="M134 176 C 180 178, 192 132, 170 108" stroke="${M.fur}" stroke-width="14" stroke-linecap="round" fill="none"/>
-      <path d="M181 150 L170 146 M184 132 L173 131 M177 116 L168 120" ${line(4.5, M.stripe)}/>
+    <ellipse cx="100" cy="196" rx="58" ry="6" fill="#000" opacity=".12"/>
+    <g class="anim-tail" style="transform-origin:138px 174px">
+      <path d="M138 174 C 186 172, 192 122, 168 108" stroke="${INK}" stroke-width="17" fill="none"/>
+      <path d="M138 174 C 186 172, 192 122, 168 108" stroke="${M.fur}" stroke-width="11" fill="none"/>
+      <path d="M181 146 L171 141 M185 128 L174 126" ${line(4, M.stripe)}/>
     </g>
     <g class="anim-breathe" style="transform-origin:100px 192px">
-      <path d="M60 166 Q58 120 100 118 Q142 120 140 166 Q140 192 100 192 Q60 192 60 166 Z" fill="${M.fur}" ${S}/>
-      <path d="M80 132 Q100 126 120 132 Q124 170 100 178 Q76 170 80 132 Z" fill="${M.light}"/>
-      <path d="M63 152 H72 M62 164 H71 M137 152 H128 M138 164 H129" ${line(4.5, M.stripe)}/>
-      <ellipse cx="80" cy="187" rx="14" ry="9" fill="${M.light}" ${S}/>
-      <ellipse cx="120" cy="187" rx="14" ry="9" fill="${M.light}" ${S}/>
-      <path d="M75 184 V189 M85 184 V189 M115 184 V189 M125 184 V189" ${line(2)}/>
-      <ellipse cx="80" cy="190" rx="4" ry="2" fill="${M.pink}"/><ellipse cx="120" cy="190" rx="4" ry="2" fill="${M.pink}"/>
-      <path d="M68 128 Q100 142 132 128 L133 138 Q100 153 67 138 Z" fill="${M.ribbon}" ${S}/>
-      <path d="M72 133 Q100 146 128 133" ${line(2, "#fff")} opacity=".7"/>
-      <path d="M100 140 Q86 128 80 134 Q78 146 100 141 Z M100 140 Q114 128 120 134 Q122 146 100 141 Z" fill="${M.ribbon}" ${S}/>
-      <path d="M100 141 L92 154 M100 141 L108 154" ${line(5, M.ribbonDark)}/>
-      <circle cx="100" cy="140" r="5" fill="${M.ribbonDark}" ${SD}/>
-      <circle cx="100" cy="155" r="6.5" fill="${M.bell}" ${SD}/>
-      <path d="M95 155 H105" ${line(1.8)}/><circle cx="100" cy="158" r="1.4" fill="${INK}"/>
-      <circle cx="98" cy="152" r="1.6" fill="#fff"/>
+      <ellipse cx="100" cy="152" rx="46" ry="40" fill="${M.fur}" ${S}/>
+      <ellipse cx="100" cy="160" rx="26" ry="26" fill="${M.light}"/>
+      <ellipse cx="80" cy="188" rx="13" ry="8" fill="${M.fur}" ${S}/>
+      <ellipse cx="120" cy="188" rx="13" ry="8" fill="${M.fur}" ${S}/>
+      <path d="M76 186 V191 M84 186 V191 M116 186 V191 M124 186 V191" ${line(1.5)}/>
     </g>`,
   front: `
-    <path d="M52 78 Q48 44 58 28 Q80 38 96 54 Z" fill="${M.fur}" ${S}/>
-    <path d="M60 64 Q59 46 63 39 Q76 46 84 55 Z" fill="${M.pink}"/>
-    <path d="M148 78 Q152 44 142 28 Q120 38 104 54 Z" fill="${M.fur}" ${S}/>
-    <path d="M140 64 Q141 46 137 39 Q124 46 116 55 Z" fill="${M.pink}"/>
-    <path d="M100 44 Q150 44 154 88 Q156 112 138 124 Q122 134 100 134 Q78 134 62 124 Q44 112 46 88 Q50 44 100 44 Z" fill="${M.fur}" ${S}/>
-    <path d="M88 48 Q90 58 92 62 M100 46 V60 M112 48 Q110 58 108 62" ${line(4.5, M.stripe)}/>
-    <path d="M48 90 H57 M49 101 H58 M152 90 H143 M151 101 H142" ${line(4, M.stripe)}/>
-    <path d="M76 106 Q86 96 100 99 Q114 96 124 106 Q126 126 100 128 Q74 126 76 106 Z" fill="${M.light}"/>
-    <path d="M94 101 Q100 98 106 101 Q104 107 100 108 Q96 107 94 101 Z" fill="#FF8FA3" ${SD}/>
-    <path d="M76 110 L52 106 M76 116 L52 120 M124 110 L148 106 M124 116 L148 120" ${line(1.8)} opacity=".7"/>`,
+    <path d="M54 72 L58 26 L92 50 Z" fill="${M.fur}" ${S}/>
+    <path d="M61 61 L63 39 L81 51 Z" fill="${M.pink}"/>
+    <path d="M146 72 L142 26 L108 50 Z" fill="${M.fur}" ${S}/>
+    <path d="M139 61 L137 39 L119 51 Z" fill="${M.pink}"/>
+    <ellipse cx="100" cy="88" rx="54" ry="43" fill="${M.fur}" ${S}/>
+    <path d="M100 47 V60 M88 49 L91 59 M112 49 L109 59" ${line(4, M.stripe)}/>
+    <path d="M47 84 H56 M48 94 H57 M153 84 H144 M152 94 H143" ${line(3.5, M.stripe)}/>
+    <ellipse cx="100" cy="106" rx="21" ry="13" fill="${M.light}"/>`,
   faceIdle: `
-    ${sparkleEyes(78, 122, 88, 10, 12)}
-    ${cheeks(62, 138, 108)}
-    ${catMouth(100, 108)}`,
+    <g class="anim-blink">
+      <ellipse cx="78" cy="88" rx="7" ry="9" fill="${EYE}"/>
+      <ellipse cx="122" cy="88" rx="7" ry="9" fill="${EYE}"/>
+      <circle cx="80.5" cy="84.5" r="2.6" fill="#fff"/>
+      <circle cx="124.5" cy="84.5" r="2.6" fill="#fff"/>
+    </g>${MOMO_FACE_BASE(false)}`,
   faceBlink: `
-    ${closedEyes(78, 122, 90, 10)}
-    ${cheeks(62, 138, 108)}
-    ${catMouth(100, 108)}`,
+    <path d="M71 89 Q78 94 85 89 M115 89 Q122 94 129 89" ${line(3.5, EYE)}/>${MOMO_FACE_BASE(false)}`,
   faceHappy: `
-    ${happyEyes(78, 122, 90, 10)}
-    ${cheeks(62, 138, 108, 10, 0.95)}
-    ${openMouth(100, 109)}`,
+    <path d="M70 90 Q78 80 86 90 M114 90 Q122 80 130 90" ${line(3.5, EYE)}/>${MOMO_FACE_BASE(true)}`,
 };
 
 // ── 부엉이 부박사 (과학) ──────────────────────────
 // 머리와 몸이 하나인 동글동글 체형: 머리 위 y≈64, 눈 78/122,100, 가슴 y≈140
-const OWL = { body: "#D99A5E", wing: "#B8743F", belly: "#FFF1DC", ring: "#FFFFFF", beak: "#FFB627", tuft: "#A8673A", feather: "#E8B27E" };
+const OWL = { body: "#C98B54", wing: "#A0673A", belly: "#FFF3D6", ring: "#FFFFFF", beak: "#F6AD55", tuft: "#8B5A2B", feather: "#E8B98A" };
 
 export const OWL_ART = {
   back: `
@@ -138,7 +133,7 @@ export const OWL_ART = {
 
 // ── 아기용 코코 (문학) ───────────────────────────
 // 머리가 조금 작고 위에 있음: 머리 위 y≈46, 눈 80/120,84, 목 y≈126
-const DRAGON = { skin: "#6FDC9C", light: "#C9F7DE", belly: "#FFE98A", belt: "#F5CF4D", horn: "#FFF8EC", wing: "#C3A6FF", spike: "#FF8FB8" };
+const DRAGON = { skin: "#68D391", light: "#C6F6D5", belly: "#FAF089", belt: "#ECC94B", horn: "#FFF5D6", wing: "#B794F4", spike: "#F687B3" };
 
 export const DRAGON_ART = {
   back: `
@@ -187,7 +182,7 @@ export const DRAGON_ART = {
 
 // ── 레서판다 토리 (수인족 · 역사/예술) ────────────────
 // 머리 위 y≈48, 눈 78/122,92, 목 y≈136 (모모와 거의 같은 체형)
-const TORI = { fur: "#FF7F3F", dark: "#7A3E22", white: "#FFF8EC", ring: "#FFC46B" };
+const TORI = { fur: "#ED8936", dark: "#7B341E", white: "#FFF5E6", ring: "#FBD38D" };
 
 export const TORI_ART = {
   back: `
@@ -232,7 +227,7 @@ export const TORI_ART = {
 
 // ── 책갈피 정령 루미 (정령족 · 히든) ──────────────────
 // 떠 있는 책갈피 몸: 위쪽 y≈52, 눈 86/114,96, 가슴 y≈140
-const LUMI = { body: "#D7C4FF", edge: "#A67CFF", gold: "#FFD43B", glow: "#FFF3A8" };
+const LUMI = { body: "#D6BCFA", edge: "#9F7AEA", gold: "#F6E05E", glow: "#FEFCBF" };
 
 export const LUMI_ART = {
   back: `

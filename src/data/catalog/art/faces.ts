@@ -1,30 +1,9 @@
-// 얼굴 아이템 SVG (좌표계 0 0 200 200, 기준 캐릭터 '모모'의 두 눈 78/122,88 에 맞춤) · 카툰 스티커 스타일
-import { S, SD, line } from "./stroke";
-
-const heart = (x: number, y: number) =>
-  `M ${x} ${y + 13} C ${x - 24} ${y - 1}, ${x - 12} ${y - 18}, ${x} ${y - 6} C ${x + 12} ${y - 18}, ${x + 24} ${y - 1}, ${x} ${y + 13} Z`;
+// 얼굴 아이템 SVG (좌표계 0 0 200 200, 모모의 두 눈 78/122,88) · 클래식 스타일 (처음 버전의 그림)
+//  처음 버전(냥이 책방 초기 구현)의 SVG 를 그대로 옮겨 왔습니다.
+//  평평한 색면 + 아이템마다 같은 계열의 짙은 외곽선.
 
 export const FACE_SVG: Record<string, string> = {
-  "face-round-glasses": `
-    <path d="M64 86 L46 81 M136 86 L154 81" ${line(3.5)}/>
-    <circle cx="78" cy="88" r="15" fill="#DFF4FF" fill-opacity=".35" stroke="#FF7F3F" stroke-width="5"/>
-    <circle cx="122" cy="88" r="15" fill="#DFF4FF" fill-opacity=".35" stroke="#FF7F3F" stroke-width="5"/>
-    <circle cx="78" cy="88" r="17.5" fill="none" ${SD}/><circle cx="78" cy="88" r="12.5" fill="none" ${SD}/>
-    <circle cx="122" cy="88" r="17.5" fill="none" ${SD}/><circle cx="122" cy="88" r="12.5" fill="none" ${SD}/>
-    <path d="M94 86 Q100 80 106 86" ${line(4)}/>
-    <path d="M70 80 Q74 77 78 78 M114 80 Q118 77 122 78" ${line(2.5, "#fff")}/>`,
-  "face-goggles": `
-    <rect x="42" y="82" width="116" height="12" rx="6" fill="#5B6B8C" ${SD}/>
-    <circle cx="78" cy="88" r="17" fill="#8FE8FF" fill-opacity=".6" stroke="#FFB627" stroke-width="6"/>
-    <circle cx="122" cy="88" r="17" fill="#8FE8FF" fill-opacity=".6" stroke="#FFB627" stroke-width="6"/>
-    <circle cx="78" cy="88" r="20" fill="none" ${S}/><circle cx="78" cy="88" r="14" fill="none" ${SD}/>
-    <circle cx="122" cy="88" r="20" fill="none" ${S}/><circle cx="122" cy="88" r="14" fill="none" ${SD}/>
-    <rect x="93" y="83" width="14" height="9" rx="4" fill="#FFB627" ${SD}/>
-    <path d="M70 81 Q74 77 80 78 M114 81 Q118 77 124 78" ${line(3, "#fff")}/>`,
-  "face-heart-glasses": `
-    <path d="M60 86 L46 81 M140 86 L154 81" ${line(3.5)}/>
-    <path d="${heart(78, 88)}" fill="#FF6B9A" fill-opacity=".92" ${S}/>
-    <path d="${heart(122, 88)}" fill="#FF6B9A" fill-opacity=".92" ${S}/>
-    <path d="M93 84 Q100 79 107 84" ${line(3.5)}/>
-    <path d="M68 84 Q71 80 75 80 M112 84 Q115 80 119 80" ${line(3, "#fff")}/>`,
+  "face-round-glasses": "<path d=\"M65 86 L46 82 M135 86 L154 82\" stroke=\"#4A3728\" stroke-width=\"3\" stroke-linecap=\"round\"></path><circle cx=\"78\" cy=\"88\" r=\"14\" fill=\"#E6F6FF\" fill-opacity=\".35\" stroke=\"#4A3728\" stroke-width=\"3.5\"></circle><circle cx=\"122\" cy=\"88\" r=\"14\" fill=\"#E6F6FF\" fill-opacity=\".35\" stroke=\"#4A3728\" stroke-width=\"3.5\"></circle><path d=\"M92 87 Q100 80 108 87\" stroke=\"#4A3728\" stroke-width=\"3\" fill=\"none\"></path>",
+  "face-goggles": "<rect x=\"44\" y=\"82\" width=\"112\" height=\"11\" rx=\"5\" fill=\"#4A5568\"></rect><circle cx=\"78\" cy=\"88\" r=\"16\" fill=\"#9EE6FF\" fill-opacity=\".55\" stroke=\"#F6C343\" stroke-width=\"5\"></circle><circle cx=\"122\" cy=\"88\" r=\"16\" fill=\"#9EE6FF\" fill-opacity=\".55\" stroke=\"#F6C343\" stroke-width=\"5\"></circle><rect x=\"93\" y=\"84\" width=\"14\" height=\"7\" rx=\"3\" fill=\"#F6C343\"></rect><path d=\"M70 80 Q74 76 80 77 M114 80 Q118 76 124 77\" stroke=\"#fff\" stroke-width=\"2.5\" fill=\"none\" stroke-linecap=\"round\"></path>",
+  "face-heart-glasses": "<path d=\"M62 86 L46 82 M138 86 L154 82\" stroke=\"#B8235A\" stroke-width=\"3\" stroke-linecap=\"round\"></path><path d=\"M 78 100.6 C 54.9 85.9, 65.4 70.15, 78 81.7 C 90.6 70.15, 101.1 85.9, 78 100.6 Z\" fill=\"#FF4D8D\" fill-opacity=\".9\" stroke=\"#B8235A\" stroke-width=\"2.5\"></path><path d=\"M 122 100.6 C 98.9 85.9, 109.4 70.15, 122 81.7 C 134.6 70.15, 145.1 85.9, 122 100.6 Z\" fill=\"#FF4D8D\" fill-opacity=\".9\" stroke=\"#B8235A\" stroke-width=\"2.5\"></path><path d=\"M92 84 Q100 79 108 84\" stroke=\"#B8235A\" stroke-width=\"3\" fill=\"none\"></path><path d=\"M70 82 L74 80 M114 82 L118 80\" stroke=\"#fff\" stroke-width=\"2.5\" stroke-linecap=\"round\"></path>",
 };

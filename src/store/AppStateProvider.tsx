@@ -535,7 +535,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   if (!store) {
     return (
-      <div className="flex h-dvh items-center justify-center bg-[#28335C] text-[#FFF1B3]">
+      <div className="flex h-dvh items-center justify-center bg-[#FDECD8] text-orange-600">
         <span className="font-display animate-pulse text-lg">✨ 별빛 도서관 여는 중…</span>
       </div>
     );

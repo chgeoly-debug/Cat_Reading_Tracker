@@ -2,7 +2,7 @@
 import { INK, TOKENS } from "../tokens";
 
 export { INK };
-/** 기본 외곽선: #2D2A3E, 3px, 둥근 끝·모서리 */
+/** 기본 외곽선: #5C3A21, 3px, 둥근 끝·모서리 */
 export const S = `stroke="${INK}" stroke-width="${TOKENS.outline.main}" stroke-linecap="round" stroke-linejoin="round"`;
 /** 디테일 외곽선 (2px) */
 export const SD = `stroke="${INK}" stroke-width="${TOKENS.outline.detail}" stroke-linecap="round" stroke-linejoin="round"`;

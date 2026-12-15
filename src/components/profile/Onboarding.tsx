@@ -114,7 +114,7 @@ export function Onboarding({
                 const leader = getCharacterSafe(t.leaderId);
                 return (
                   <div key={t.id} className="w-full shrink-0 snap-center px-2 py-2">
-                    <div className="ui-card flex flex-col items-center gap-2 p-3" style={{ background: t.hidden ? "#E3E0EC" : `${t.color}55` }}>
+                    <div className="ui-card flex flex-col items-center gap-2 p-3" style={{ background: t.hidden ? "#EDE4DA" : `${t.color}55` }}>
                       <div className="relative h-36 w-36">
                         <CharacterArt character={leader} equipped={{}} dim={!!t.hidden} idle={!t.hidden} className="h-full w-full" />
                         {t.hidden && (

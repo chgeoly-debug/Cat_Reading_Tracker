@@ -54,7 +54,7 @@ export function Bookshelf({ onWrite }: { onWrite: () => void }) {
             const next = i === nextIdx;
             return (
               <li key={m.count} className={`relative ${done ? "" : next ? "" : "opacity-55"}`}>
-                <span className={`ui-chip absolute -left-[27px] top-0.5 flex h-5 w-5 items-center justify-center text-[11px] ${done ? "bg-[#B8F2D8]" : next ? "bg-[#FFF3A8]" : "bg-[#F3F1F8]"}`}>
+                <span className={`ui-chip absolute -left-[27px] top-0.5 flex h-5 w-5 items-center justify-center text-[11px] ${done ? "bg-[#B8F2D8]" : next ? "bg-[#FFF3A8]" : "bg-[#FFF1E2]"}`}>
                   {done ? "✅" : "⏳"}
                 </span>
                 <p className="text-[13px] font-bold">
@@ -94,7 +94,7 @@ export function Bookshelf({ onWrite }: { onWrite: () => void }) {
             const noReward = b.status === "APPROVED" && !rewarded.has(b.id);
             return (
               <li key={b.id} className="ui-card flex items-center gap-3 bg-white p-2.5">
-                <div className="ui-chip flex h-11 w-9 shrink-0 items-center justify-center bg-[#F3F1F8] text-xl">{g.emoji}</div>
+                <div className="ui-chip flex h-11 w-9 shrink-0 items-center justify-center bg-[#FFF1E2] text-xl">{g.emoji}</div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <p className="truncate text-sm font-bold">{b.title}</p>
