@@ -2,7 +2,7 @@
 
 import { RotateCcw, Star, Trash2 } from "lucide-react";
 import { useAppState } from "@/store/AppStateProvider";
-import { TIMELINE } from "@/data/catalog";
+import { TIMELINE, getCharacterSafe, getRegionSafe, isKnownCharacter, isKnownRegion } from "@/data/catalog";
 import { GENRES, GENRE_META } from "@/lib/genres";
 import type { BookRecord } from "@/lib/types";
 
@@ -106,6 +106,12 @@ export function Bookshelf({ onWrite }: { onWrite: () => void }) {
                     <span>{formatDate(b.createdAt)}</span>
                     {noReward && <span>· 오늘 보상 완료</span>}
                   </div>
+                  {(isKnownRegion(b.regionId) || isKnownCharacter(b.buddyId)) && (
+                    <div className="mt-0.5 truncate text-[10px] text-ink/60">
+                      {isKnownRegion(b.regionId) && `${getRegionSafe(b.regionId).emoji} ${getRegionSafe(b.regionId).name}`}
+                      {isKnownCharacter(b.buddyId) && ` · 🤝 ${getCharacterSafe(b.buddyId).name}`}
+                    </div>
+                  )}
                   {b.status === "REJECTED" && (
                     <button onClick={() => resubmitBook(b.id)} className="ui-btn mt-2 flex items-center gap-1 bg-[#FFB347] px-2.5 py-1 text-[11px] font-bold">
                       <RotateCcw size={12} /> 다 읽었어요! 다시 확인 요청

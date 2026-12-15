@@ -2,9 +2,9 @@
 
 import type { ReactNode } from "react";
 import { Modal } from "@/components/ui/Modal";
-import { CharacterArt, ItemArt, SceneArt } from "@/components/art/Art";
+import { CharacterArt, ItemArt, SceneArt, SpriteArt } from "@/components/art/Art";
 import { useAppState, type Unlock } from "@/store/AppStateProvider";
-import { LIBRARY_SCENE_ID, REGIONS, STAGES, getCharacterSafe, getItemSafe, getStageSafe, isKnownCharacter, isKnownStage } from "@/data/catalog";
+import { LIBRARY_SCENE_ID, QUESTS, REGIONS, getCharacterSafe, getItemSafe, getStageSafe, isKnownCharacter, isKnownStage, townBossOf } from "@/data/catalog";
 import { conditionLabel } from "@/lib/progress";
 import { josa } from "@/lib/josa";
 import { RARITY } from "@/components/tabs/Wardrobe";
@@ -19,6 +19,9 @@ const KIND_LABEL: Record<Unlock["kind"], string> = {
   region: "마을 복원",
   pieces: "퍼즐 조각",
   gift: "선물 도착",
+  quest: "퀘스트 완료",
+  townBoss: "마을 보스 정화",
+  town: "새 마을",
 };
 
 function UnlockCard({ u }: { u: Unlock }) {
@@ -58,6 +61,30 @@ function UnlockCard({ u }: { u: Unlock }) {
       sub = "먹물로 마을에 색이 돌아왔어요!";
       break;
     }
+    case "quest": {
+      const q = QUESTS.find((x) => x.id === u.id);
+      if (!q) return null;
+      preview = <span className="text-4xl">{q.emoji}</span>;
+      name = q.name;
+      sub = `📜 ${q.description} · 별사탕 +${q.rewardCandies}`;
+      break;
+    }
+    case "townBoss": {
+      const b = townBossOf(u.id);
+      if (!b) return null;
+      preview = <SpriteArt asset={b.purifiedArt} className="h-full" />;
+      name = `${b.name} 정화!`;
+      sub = "마을에 평화가 찾아왔어요 ✨";
+      break;
+    }
+    case "town": {
+      const r = REGIONS.find((x) => x.id === u.id);
+      if (!r) return null;
+      preview = r.sceneId ? <SceneArt sceneId={r.sceneId} level={0} /> : <span className="text-4xl">{r.emoji}</span>;
+      name = `${r.emoji} ${r.name}`;
+      sub = "🗺️ 모험 탭에서 새 마을로 떠날 수 있어요";
+      break;
+    }
     case "recruit":
       preview = <span className="text-4xl">🐾</span>;
       name = "동물 사서 영입!";
@@ -90,8 +117,8 @@ function UnlockCard({ u }: { u: Unlock }) {
 }
 
 /** 해금 축하 팝업 (지금 플레이 중인 프로필 것만) */
-export function CelebrationModal({ onGoCollection }: { onGoCollection: () => void }) {
-  const { celebration, dismissCelebration, equipMany, selectCharacter } = useAppState();
+export function CelebrationModal({ onGoCollection, onGoAdventure }: { onGoCollection: () => void; onGoAdventure: () => void }) {
+  const { celebration, dismissCelebration, equipMany, selectBuddy, partner } = useAppState();
   // 같은 종류 조각은 하나로 합쳐 보여줌
   const list = celebration.reduce<Unlock[]>((acc, u) => {
     const same = u.kind === "pieces" ? acc.find((x) => x.kind === "pieces") : undefined;
@@ -102,7 +129,8 @@ export function CelebrationModal({ onGoCollection }: { onGoCollection: () => voi
   const open = list.length > 0;
   const itemIds = list.filter((u) => u.kind === "item").map((u) => u.id);
   const newFriend = list.filter((u) => u.kind === "character" && isKnownCharacter(u.id)).at(-1);
-  const toCollection = list.some((u) => u.kind === "recruit" || u.kind === "map");
+  const toCollection = list.some((u) => u.kind === "recruit");
+  const toAdventure = list.some((u) => u.kind === "map" || u.kind === "town");
   const onlyStage = list.every((u) => u.kind === "stage" || u.kind === "region");
 
   return (
@@ -127,18 +155,22 @@ export function CelebrationModal({ onGoCollection }: { onGoCollection: () => voi
         </ul>
         <div className="mt-1 grid w-full grid-cols-2 gap-3 px-1">
           <button onClick={dismissCelebration} className="ui-btn bg-white py-2.5 text-sm font-bold">
-            {itemIds.length || newFriend || toCollection ? "나중에" : "닫기"}
+            {itemIds.length || newFriend || toCollection || toAdventure ? "나중에" : "닫기"}
           </button>
           <button
             onClick={() => {
               if (itemIds.length) equipMany(itemIds);
-              if (newFriend) selectCharacter(newFriend.id);
+              // 새 친구는 메인 옆 파트너 자리로
+              if (newFriend && newFriend.id !== partner.id) selectBuddy(newFriend.id);
               dismissCelebration();
-              if (toCollection && !itemIds.length && !newFriend) onGoCollection();
+              if (!itemIds.length && !newFriend) {
+                if (toAdventure) onGoAdventure();
+                else if (toCollection) onGoCollection();
+              }
             }}
             className="ui-btn bg-[#FFB347] py-2.5 text-sm font-bold"
           >
-            {newFriend ? "같이 놀기" : itemIds.length ? "바로 입어보기" : toCollection ? "🧩 도감 보기" : "멋져요!"}
+            {newFriend ? "파트너로 함께하기" : itemIds.length ? "바로 입어보기" : toAdventure ? "🗺️ 모험 떠나기" : toCollection ? "🧩 도감 보기" : "멋져요!"}
           </button>
         </div>
       </div>

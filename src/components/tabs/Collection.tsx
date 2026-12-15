@@ -8,14 +8,12 @@ import {
   PIECES_PER_PUZZLE,
   PUZZLES,
   RECRUIT_MILESTONES,
-  REGIONS,
   TRIBES,
-  WORLD_MAP_CONDITION,
   getCharacterSafe,
   getItemSafe,
 } from "@/data/catalog";
 import { conditionLabel, getProgress } from "@/lib/progress";
-import { CharacterArt, ItemArt, PuzzleArt, SceneArt, SpriteArt } from "@/components/art/Art";
+import { CharacterArt, ItemArt, PuzzleArt, SpriteArt } from "@/components/art/Art";
 import { profileEmoji } from "@/components/profile/TribeBadge";
 import { LockedInfo } from "./Wardrobe";
 
@@ -48,7 +46,7 @@ function Puzzles() {
           <span className="text-xs text-ink/70">
             조각 {st.pieces} / {PIECES_PER_PUZZLE}
           </span>
-          <span className="text-[11px] leading-relaxed text-ink/70">책 1권 = 조각 1개 · 🦉 익인족 파트너와 과학·문학을 읽으면 +1</span>
+          <span className="text-[11px] leading-relaxed text-ink/70">책 1권 = 조각 1개 · 🦉 익인족 메인과 과학·문학 +1 · 부엉 박사 파트너와 과학 +1</span>
           {reward && (
             <span className="mt-1 flex items-center gap-2">
               <span className="ui-chip h-10 w-10 shrink-0 bg-[#FFF3A8] p-0.5">
@@ -145,57 +143,6 @@ function Librarians() {
   );
 }
 
-/** 🗺️ 세계 지도 (4권부터) */
-function WorldMap() {
-  const { progress, stage } = useAppState();
-  if (!progress.mapOpen) {
-    const { current, target } = getProgress(WORLD_MAP_CONDITION, progress.ctx);
-    return (
-      <Section title="🗺️ 세계 지도">
-        <div className="ui-card flex flex-col items-center gap-1 bg-[#F3F1F8] p-4 text-center">
-          <span className="text-3xl">🗺️🔒</span>
-          <span className="text-sm font-bold">별빛 중앙 도서관을 100% 복원하면 지도가 열려요</span>
-          <span className="w-40">
-            <LockedInfo label={conditionLabel(WORLD_MAP_CONDITION)} current={current} target={target} />
-          </span>
-        </div>
-      </Section>
-    );
-  }
-  return (
-    <Section title="🗺️ 세계 지도" sub={`먹물 ${progress.ink}방울`}>
-      <div className="grid grid-cols-2 gap-3.5 px-1">
-        {REGIONS.map((r) => {
-          const lv = progress.regionLevels[r.id] ?? 0;
-          const percent = r.resource === "library" ? stage.percent : lv * 25;
-          const nextInk = r.thresholds?.find((t) => progress.ink < t);
-          return (
-            <div key={r.id} className="ui-card flex flex-col bg-white">
-              <div className="relative h-20 overflow-hidden">
-                {r.sceneId ? (
-                  <SceneArt sceneId={r.sceneId} level={r.resource === "library" ? stage.coloredGroups : lv} />
-                ) : (
-                  <div className="flex h-full items-center justify-center bg-[#E3E0EC] text-3xl opacity-60">{r.emoji}</div>
-                )}
-                {r.resource !== "none" && <span className="ui-chip absolute right-1 top-1 bg-white px-1 text-[10px] font-bold">{percent}%</span>}
-              </div>
-              <div className="flex flex-col gap-0.5 p-2">
-                <span className="text-[13px] font-bold">
-                  {r.emoji} {r.name}
-                </span>
-                <span className="text-[10px] leading-snug text-ink/70">
-                  {r.description}
-                  {r.resource === "ink" && (nextInk ? ` · 다음 복원까지 먹물 ${nextInk - progress.ink}` : " · 완전히 복원!")}
-                </span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </Section>
-  );
-}
-
 /** 👾 주간 협동 보스: 가족 합산 데미지 */
 function WeeklyBoss() {
   const { worldProgress, profiles } = useAppState();
@@ -257,7 +204,6 @@ export function Collection() {
     <div className="flex flex-col gap-6">
       <Puzzles />
       <Librarians />
-      <WorldMap />
       <WeeklyBoss />
     </div>
   );

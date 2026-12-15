@@ -250,3 +250,111 @@ export const DUST_MONSTER_PURIFIED = `
     .map(([x, y]) => sparkle(x, y, 9, "#FFE66D"))
     .join("")}
 `;
+
+// ── 마을 보스 (좌표계 0 0 200 200) ─────────────────
+
+const ANGRY_FACE = `
+  <path d="M66 92 L90 102 M134 92 L110 102" ${line(5)}/>
+  <circle cx="82" cy="112" r="10" fill="#FFFFFF" ${S}/><circle cx="84" cy="114" r="4.5" fill="${INK}"/>
+  <circle cx="118" cy="112" r="10" fill="#FFFFFF" ${S}/><circle cx="116" cy="114" r="4.5" fill="${INK}"/>
+  <path d="M80 140 Q100 128 120 140" ${line(4)}/>`;
+
+const HAPPY_FACE = `
+  <path d="M73 113 Q82 101 91 113 M109 113 Q118 101 127 113" ${line(4.5)}/>
+  <ellipse cx="68" cy="128" rx="9" ry="5.5" fill="#FF8FAB"/><ellipse cx="132" cy="128" rx="9" ry="5.5" fill="#FF8FAB"/>
+  <path d="M88 132 Q100 148 112 132 Z" fill="#FF5A6E" ${SD}/>`;
+
+const SPARKLES = [
+  [30, 50],
+  [176, 44],
+  [184, 150],
+  [20, 150],
+]
+  .map(([x, y]) => sparkle(x, y, 9, "#FFE66D"))
+  .join("");
+
+const tinyCrown = (fill: string) => `
+  <path d="M76 44 L82 18 L94 34 L100 12 L106 34 L118 18 L124 44 Z" fill="${fill}" ${S}/>
+  <circle cx="100" cy="30" r="4" fill="#FF5A5F" ${SD}/>`;
+
+/** 별빛 중앙 도서관 보스: 먼지 대왕 */
+export const DUST_KING = `${dustBody("#7D7890", "#605B74")}${tinyCrown("#B7B2C8")}${ANGRY_FACE}
+  <path d="M30 60 l6 6 M170 50 l-6 8 M180 150 l-8 -2" ${line(4, "#605B74")}/>`;
+export const DUST_KING_PURIFIED = `${dustBody("#E2D4FF", "#FFFFFF")}${tinyCrown("#FFD43B")}${HAPPY_FACE}${SPARKLES}`;
+
+const inkDrips = (fill: string) => `
+  <path d="M52 160 Q50 178 56 182 Q62 178 60 162 Z M150 158 Q148 176 154 180 Q160 176 158 160 Z" fill="${fill}" ${SD}/>
+  <path d="M84 40 L76 18 L96 36 Z M116 40 L124 18 L104 36 Z" fill="${fill}" ${S}/>`;
+
+/** 먹물 마을 보스: 먹물 얼룩 도깨비 */
+export const INK_GOBLIN = `${inkDrips("#5C6396")}${dustBody("#5C6396", "#454B7C")}${ANGRY_FACE}
+  <circle cx="40" cy="70" r="6" fill="#454B7C"/><circle cx="170" cy="120" r="5" fill="#454B7C"/>`;
+export const INK_GOBLIN_PURIFIED = `${inkDrips("#4CD38A")}${dustBody("#B8F2D8", "#FFFFFF")}${HAPPY_FACE}${SPARKLES}`;
+
+const raindrops = `
+  <path d="M60 186 Q56 194 60 198 Q64 194 60 186 Z M100 190 Q96 198 100 202 Q104 198 100 190 Z M140 186 Q136 194 140 198 Q144 194 140 186 Z" fill="#8FD6FF" ${SD}/>`;
+const rainbow = `
+  <path d="M34 70 Q100 -6 166 70" ${line(8, "#FF8FAB")}/>
+  <path d="M44 72 Q100 8 156 72" ${line(8, "#FFE66D")}/>
+  <path d="M54 74 Q100 22 146 74" ${line(8, "#8FD6FF")}/>`;
+
+/** 구름 천문대 보스: 먹구름 몬스터 */
+export const STORM_CLOUD = `${raindrops}${dustBody("#8B93B8", "#6E7699")}${ANGRY_FACE}
+  <path d="M170 40 L160 62 L172 62 L162 84" ${line(4, "#FFD43B")}/>`;
+export const STORM_CLOUD_PURIFIED = `${rainbow}${dustBody("#DDF3FF", "#FFFFFF")}${HAPPY_FACE}${SPARKLES}`;
+
+// ── 구름 천문대 (좌표계 0 0 400 240) ───────────────
+
+/** 그룹 1: 밤하늘 */
+export const OBSERVATORY_SKY = `
+  <defs>
+    <linearGradient id="obs-sky-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5A4FD6"/><stop offset=".7" stop-color="#A68CF0"/><stop offset="1" stop-color="#FFC9E0"/></linearGradient>
+  </defs>
+  <rect width="400" height="240" fill="url(#obs-sky-grad)"/>
+  <path d="M-4 168 Q60 140 120 160 Q170 138 230 156 Q300 132 404 158 V244 H-4 Z" fill="#C3B3F5" ${SD}/>`;
+
+/** 그룹 2: 구름 바닥 */
+export const OBSERVATORY_CLOUDS = `
+  <path d="M-10 214 Q10 184 44 196 Q60 170 96 184 Q120 166 150 186 Q176 170 204 188 Q236 168 262 188 Q292 170 318 190 Q348 174 372 194 Q400 184 412 210 V250 H-10 Z" fill="#FFFFFF" ${S}/>
+  <path d="M30 206 Q60 196 90 204 M250 204 Q290 194 330 206" ${line(2.5, "#D7E6FF")}/>
+  <g class="anim-float">
+    <path d="M70 120 Q76 106 92 112 Q100 100 114 110 Q128 108 126 122 Z" fill="#FFFFFF" ${SD}/>
+  </g>
+  <path d="M286 110 Q292 98 306 104 Q314 94 326 104 Q338 104 336 116 Z" fill="#FFFFFF" ${SD}/>`;
+
+/** 그룹 3: 천문대 돔과 망원경 */
+export const OBSERVATORY_DOME = `
+  <rect x="150" y="128" width="100" height="62" rx="6" fill="#FFE3B8" ${S}/>
+  <path d="M150 132 A50 50 0 0 1 250 132 Z" fill="#8FD6FF" ${S}/>
+  <path d="M192 84 L208 84 L206 130 L194 130 Z" fill="#3B4BA8" ${SD}/>
+  <g transform="rotate(-28 200 106)">
+    <rect x="196" y="58" width="16" height="50" rx="4" fill="#FF9F43" ${S}/>
+    <rect x="193" y="54" width="22" height="9" rx="4" fill="#FFD43B" ${SD}/>
+  </g>
+  <path d="M162 116 Q200 96 238 116" ${line(2.5, "#D9F2FF")}/>
+  <rect x="186" y="156" width="28" height="34" rx="12" fill="#B9733F" ${S}/>
+  <circle cx="208" cy="174" r="2.5" fill="${INK}"/>
+  <circle cx="166" cy="152" r="9" fill="#FFF3A8" ${SD}/><circle cx="234" cy="152" r="9" fill="#FFF3A8" ${SD}/>
+  <rect x="144" y="186" width="112" height="8" rx="4" fill="#C89464" ${S}/>`;
+
+/** 그룹 4: 별 · 달 · 별자리 */
+export const OBSERVATORY_STARS = `
+  <circle class="glow anim-glow" cx="300" cy="66" r="36" fill="#FFF3A8" opacity=".3"/>
+  <path d="M300 44 A22 22 0 1 0 318 80 A18 18 0 1 1 300 44 Z" fill="#FFE66D" ${S}/>
+  <path d="M90 60 L130 50 L160 70 L120 88" ${line(1.8, "#FFFFFF")} stroke-dasharray="3 5" opacity=".85"/>
+  ${[
+    [90, 60],
+    [130, 50],
+    [160, 70],
+    [120, 88],
+  ]
+    .map(([x, y]) => star5(x, y, 6, "#FFFFFF"))
+    .join("")}
+  ${[
+    [60, 96, 5],
+    [244, 56, 4],
+    [350, 120, 5],
+    [200, 46, 3.5],
+  ]
+    .map(([x, y, r], i) => `<g class="${i % 2 ? "anim-twinkle" : ""}">${sparkle(x, y, r * 1.6, "#FFE66D")}</g>`)
+    .join("")}`;

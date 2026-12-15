@@ -1,4 +1,4 @@
-import { DEFAULT_CHARACTER_ID, getTribeSafe } from "../data/catalog";
+import { DEFAULT_CHARACTER_ID, LIBRARY_REGION_ID, getTribeSafe } from "../data/catalog";
 import {
   DEFAULT_PIN,
   EMPTY_EQUIPPED,
@@ -42,6 +42,8 @@ export function makeProfile(input: {
     recruitedTribes: [],
     grantedCharacterIds: [],
     selectedCharacterId: input.tribe ? getTribeSafe(input.tribe).leaderId : DEFAULT_CHARACTER_ID,
+    buddyCharacterId: null,
+    currentRegionId: LIBRARY_REGION_ID,
     books: input.books ?? [],
     equipped: { ...EMPTY_EQUIPPED },
     snacks: [],

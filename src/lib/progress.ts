@@ -12,20 +12,28 @@ import {
   CHARACTERS,
   DEFAULT_CHARACTER_ID,
   ITEMS,
+  LIBRARY_REGION_ID,
   PARENT_DAILY_REWARD_LIMIT,
   PIECES_PER_PUZZLE,
   PRAISE_BONUS,
   PUZZLES,
+  QUESTS,
   RECRUIT_MILESTONES,
   REGIONS,
   STAGES,
+  TOWN_BOSSES,
   TRIBES,
   WORLD_MAP_CONDITION,
+  XP_PER_BOOK,
   bossForWeek,
   getCharacterSafe,
   getPuzzleSafe,
+  getRegionSafe,
   getTribeSafe,
   isKnownCharacter,
+  isKnownRegion,
+  questsOf,
+  townBossOf,
 } from "../data/catalog";
 import { GENRE_META } from "./genres";
 import type {
@@ -34,8 +42,12 @@ import type {
   CharacterDefinition,
   GiftRecord,
   ItemDef,
+  PassiveDefinition,
+  QuestDefinition,
   ReadingStats,
+  RegionDefinition,
   StageDefinition,
+  TownBossDefinition,
   TribeId,
   UnlockCondition,
   UserState,
@@ -101,6 +113,11 @@ export interface ConditionContext {
   stats: ReadingStats;
   puzzlePieces: number;
   bossDefeats: number;
+  /** 마을별, 그 마을에 머무는 동안 보상받은 책 수 */
+  regionBooks: Record<string, number>;
+  questsDone: string[];
+  /** 정화한 마을 보스의 마을 id */
+  townBossesDefeated: string[];
 }
 
 /** 조건 진행도 (current 는 target 을 넘지 않음). TRIBE 는 캐릭터 쪽에서 따로 판단 */
@@ -119,6 +136,12 @@ export function getProgress(cond: UnlockCondition, ctx: ConditionContext): { cur
     }
     case "BOSS":
       return { current: Math.min(ctx.bossDefeats, cond.order), target: cond.order };
+    case "REGION":
+      return { current: Math.min(ctx.regionBooks[cond.regionId] ?? 0, cond.count), target: cond.count };
+    case "QUEST":
+      return { current: ctx.questsDone.includes(cond.questId) ? 1 : 0, target: 1 };
+    case "TOWN_BOSS":
+      return { current: ctx.townBossesDefeated.includes(cond.regionId) ? 1 : 0, target: 1 };
     case "TRIBE":
     case "NEVER":
       return { current: 0, target: 1 };
@@ -144,6 +167,14 @@ export function conditionLabel(cond: UnlockCondition): string {
       return `비밀 퍼즐 '${getPuzzleSafe(cond.puzzleId)?.name ?? "?"}' 완성`;
     case "BOSS":
       return `주간 보스 ${cond.order}번째 정화`;
+    case "REGION":
+      return `${getRegionSafe(cond.regionId).name}에서 책 ${cond.count}권`;
+    case "QUEST":
+      return `퀘스트 '${QUESTS.find((q) => q.id === cond.questId)?.name ?? "?"}' 완료`;
+    case "TOWN_BOSS": {
+      const b = townBossOf(cond.regionId);
+      return b ? `${getRegionSafe(cond.regionId).name} 보스 '${b.name}' 정화` : "마을 보스 정화";
+    }
     case "NEVER":
       return "지금은 얻을 수 없어요";
   }
@@ -151,8 +182,18 @@ export function conditionLabel(cond: UnlockCondition): string {
 
 /** 진행도 단위 (권 · 조각 · 번) */
 export function conditionUnit(cond: UnlockCondition): string {
-  return cond.type === "PUZZLE" ? "조각" : cond.type === "BOSS" ? "번" : "권";
+  return cond.type === "PUZZLE" ? "조각" : cond.type === "BOSS" ? "번" : cond.type === "QUEST" || cond.type === "TOWN_BOSS" ? "" : "권";
 }
+
+/** 이 조건이 특정 마을에서만 채울 수 있는 것이면 그 마을 id */
+export function conditionRegion(cond: UnlockCondition): string | null {
+  if (cond.type === "REGION" || cond.type === "TOWN_BOSS") return cond.regionId;
+  if (cond.type === "QUEST") return QUESTS.find((q) => q.id === cond.questId)?.regionId ?? null;
+  return null;
+}
+
+/** 파트너 패시브가 이 분야 책에서 발동하는지 */
+export const passiveApplies = (p: PassiveDefinition, genre: BookRecord["genre"]) => !p.genres || p.genres.includes(genre);
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
@@ -202,7 +243,33 @@ export interface ProfileProgress {
   mapOpen: boolean;
   /** 지역별 복원 단계 (0~4) */
   regionLevels: Record<string, number>;
+  /** 이동할 수 있는 마을 */
+  regionIds: string[];
+  /** 마을별 퀘스트·보스 진행 */
+  towns: Record<string, TownProgress>;
   ctx: ConditionContext;
+}
+
+export interface QuestState {
+  quest: QuestDefinition;
+  current: number;
+  target: number;
+  complete: boolean;
+}
+
+export interface TownBossState {
+  boss: TownBossDefinition;
+  /** 퀘스트를 모두 끝내 나타났는지 */
+  appeared: boolean;
+  damage: number;
+  defeated: boolean;
+}
+
+export interface TownProgress {
+  /** 이 마을에서 보상받은 책 수 */
+  books: number;
+  quests: QuestState[];
+  boss: TownBossState | null;
 }
 
 export interface WorldContext {
@@ -221,14 +288,61 @@ export function deriveProfile(profile: UserState, world: WorldContext): ProfileP
   let puzzlePieces = 0;
   let ink = 0;
   const xp: Record<string, number> = {};
+  // 마을별 진행 (마을 기능 이전 기록 = regionId 없음 → 세지 않음)
+  const regionBooks: Record<string, number> = {};
+  const regionGenre: Record<string, Record<string, number>> = {};
+  const bossDamage: Record<string, number> = {};
+  const questDone = (q: QuestDefinition) => {
+    const n = q.goal.genre ? (regionGenre[q.regionId]?.[q.goal.genre] ?? 0) : (regionBooks[q.regionId] ?? 0);
+    return n >= q.goal.count;
+  };
+  const allQuestsDone = (rid: string) => questsOf(rid).every(questDone);
+
   for (const b of rewarded) {
-    const pid = partnerOf(b);
-    const tribe = getTribeSafe(getCharacterSafe(pid).tribe);
+    // 메인 캐릭터: 종족 보너스
+    const mainId = partnerOf(b);
+    const tribe = getTribeSafe(getCharacterSafe(mainId).tribe);
     const genreBonus = !!tribe.bonusGenres?.includes(b.genre);
-    earnedCandies += CANDY_PER_BOOK + (b.praised ? PRAISE_BONUS : 0) + (tribe.id === "cat" ? CAT_CANDY_BONUS : 0);
-    xp[pid] = (xp[pid] ?? 0) + 1 + (tribe.id === "cat" ? CAT_XP_BONUS : 0);
-    puzzlePieces += 1 + (tribe.id === "winged" && genreBonus ? 1 : 0) + (tribe.id === "spirit" ? 1 : 0);
-    ink += 1 + (tribe.id === "beast" && genreBonus ? 1 : 0) + (tribe.id === "spirit" ? 1 : 0);
+    // 파트너 캐릭터: 패시브 (메인과 같거나 모르는 캐릭터면 없음)
+    const buddyId = isKnownCharacter(b.buddyId) && b.buddyId !== mainId ? b.buddyId : null;
+    const passive = buddyId ? getCharacterSafe(buddyId).passive : null;
+    const pv = passive && passiveApplies(passive, b.genre) ? passive : null;
+
+    earnedCandies += CANDY_PER_BOOK + (b.praised ? PRAISE_BONUS : 0) + (tribe.id === "cat" ? CAT_CANDY_BONUS : 0) + (pv?.candy ?? 0);
+    xp[mainId] = (xp[mainId] ?? 0) + XP_PER_BOOK + (tribe.id === "cat" ? CAT_XP_BONUS : 0) + (pv?.mainXp ?? 0);
+    if (buddyId) xp[buddyId] = (xp[buddyId] ?? 0) + XP_PER_BOOK;
+    puzzlePieces += 1 + (tribe.id === "winged" && genreBonus ? 1 : 0) + (tribe.id === "spirit" ? 1 : 0) + (pv?.pieces ?? 0);
+    ink += 1 + (tribe.id === "beast" && genreBonus ? 1 : 0) + (tribe.id === "spirit" ? 1 : 0) + (pv?.ink ?? 0);
+
+    // 마을: 퀘스트를 모두 끝낸 뒤에 읽은 책은 마을 보스에게 데미지
+    const rid = isKnownRegion(b.regionId) ? b.regionId : null;
+    if (rid) {
+      const boss = townBossOf(rid);
+      if (boss && allQuestsDone(rid)) {
+        bossDamage[rid] = (bossDamage[rid] ?? 0) + 1 + (boss.weakGenres.includes(b.genre) ? 1 : 0) + (pv?.damage ?? 0);
+      }
+      regionBooks[rid] = (regionBooks[rid] ?? 0) + 1;
+      const g = (regionGenre[rid] ??= {});
+      g[b.genre] = (g[b.genre] ?? 0) + 1;
+    }
+  }
+
+  const questsDone = QUESTS.filter(questDone).map((q) => q.id);
+  earnedCandies += QUESTS.filter((q) => questsDone.includes(q.id)).reduce((n, q) => n + q.rewardCandies, 0);
+  const townBossesDefeated = TOWN_BOSSES.filter((tb) => (bossDamage[tb.regionId] ?? 0) >= tb.hp).map((tb) => tb.regionId);
+  const towns: Record<string, TownProgress> = {};
+  for (const r of REGIONS) {
+    const boss = townBossOf(r.id);
+    towns[r.id] = {
+      books: regionBooks[r.id] ?? 0,
+      quests: questsOf(r.id).map((q) => {
+        const n = q.goal.genre ? (regionGenre[r.id]?.[q.goal.genre] ?? 0) : (regionBooks[r.id] ?? 0);
+        return { quest: q, current: Math.min(n, q.goal.count), target: q.goal.count, complete: n >= q.goal.count };
+      }),
+      boss: boss
+        ? { boss, appeared: allQuestsDone(r.id), damage: Math.min(boss.hp, bossDamage[r.id] ?? 0), defeated: townBossesDefeated.includes(r.id) }
+        : null,
+    };
   }
 
   let spentCandies = 0;
@@ -240,7 +354,7 @@ export function deriveProfile(profile: UserState, world: WorldContext): ProfileP
   const giftedIn = world.gifts.filter((g) => g.toProfileId === me).reduce((n, g) => n + g.amount, 0);
   const giftedOut = world.gifts.filter((g) => g.fromProfileId === me).reduce((n, g) => n + g.amount, 0);
 
-  const ctx: ConditionContext = { stats, puzzlePieces, bossDefeats: world.bossDefeats };
+  const ctx: ConditionContext = { stats, puzzlePieces, bossDefeats: world.bossDefeats, regionBooks, questsDone, townBossesDefeated };
 
   // 종족: 내가 고른 종족 + 영입한 종족 + 조건을 채운 히든 종족 (온보딩 전이면 아직 없음)
   const joined = new Set<TribeId>();
@@ -270,7 +384,9 @@ export function deriveProfile(profile: UserState, world: WorldContext): ProfileP
         ? Math.max(0, stageIds.length - 1)
         : r.resource === "ink"
           ? (r.thresholds ?? []).filter((t) => ink >= t).length
-          : 0;
+          : r.resource === "quest"
+            ? Math.min(4, towns[r.id].quests.filter((q) => q.complete).length + (towns[r.id].boss?.defeated ? 1 : 0))
+            : 0;
   }
 
   return {
@@ -293,6 +409,8 @@ export function deriveProfile(profile: UserState, world: WorldContext): ProfileP
     puzzles,
     mapOpen: meetsCondition(WORLD_MAP_CONDITION, ctx),
     regionLevels,
+    regionIds: REGIONS.filter((r) => r.resource !== "none" && meetsCondition(r.condition, ctx)).map((r) => r.id),
+    towns,
     ctx,
   };
 }
@@ -383,8 +501,28 @@ export function nextGoal(ownedIds: string[], ctx: ConditionContext): { item: Ite
   return best;
 }
 
-/** 지금 보여줄 파트너: 열린 캐릭터면 그대로, 아니면 첫 번째 열린 캐릭터 / 기본 캐릭터 */
+/** 지금 보여줄 메인 캐릭터: 열린 캐릭터면 그대로, 아니면 첫 번째 열린 캐릭터 / 기본 캐릭터 */
 export function resolvePartner(profile: UserState): CharacterDefinition {
   if (profile.unlockedCharacterIds.includes(profile.selectedCharacterId)) return getCharacterSafe(profile.selectedCharacterId);
   return getCharacterSafe(profile.unlockedCharacterIds[0] ?? DEFAULT_CHARACTER_ID);
+}
+export const resolveMain = resolvePartner;
+
+/** 메인 옆의 파트너 캐릭터 (없거나, 잠겼거나, 메인과 같으면 null) */
+export function resolveBuddy(profile: UserState): CharacterDefinition | null {
+  const id = profile.buddyCharacterId;
+  if (!id || !isKnownCharacter(id) || !profile.unlockedCharacterIds.includes(id)) return null;
+  return id === resolvePartner(profile).id ? null : getCharacterSafe(id);
+}
+
+/** 지금 머무는 마을 (모르는 마을이면 도서관) */
+export function resolveRegion(profile: UserState): RegionDefinition {
+  return getRegionSafe(isKnownRegion(profile.currentRegionId) ? profile.currentRegionId : LIBRARY_REGION_ID);
+}
+
+/** 마을 장면: 그릴 장면 · 색이 돌아온 그룹 수 · 복원율 */
+export function townScene(region: RegionDefinition, progress: ProfileProgress, stage: StageDefinition): { sceneId: string | null; level: number; percent: number } {
+  if (region.resource === "library") return { sceneId: region.sceneId ?? null, level: stage.coloredGroups, percent: stage.percent };
+  const lv = progress.regionLevels[region.id] ?? 0;
+  return { sceneId: region.sceneId ?? null, level: lv, percent: lv * 25 };
 }

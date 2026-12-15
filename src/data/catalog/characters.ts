@@ -10,6 +10,8 @@ import { CHARACTER_FRAME } from "./items";
 //  - 첫 번째 캐릭터가 기본 캐릭터입니다. (DEFAULT_CHARACTER_ID)
 //  - 종족 대표 사서는 condition { type: "TRIBE" }: 그 종족을 고르거나 영입하면 합류합니다.
 //    그 밖의 캐릭터(손님 사서)는 평소처럼 권수 조건으로 열립니다.
+//  - 메인 캐릭터 1명 + 파트너 1명이 함께 화면에 나옵니다.
+//    메인 = 종족 보너스(tribes.ts), 파트너 = passive (책 1권마다 더해지는 보상, 수치는 여기서 조절)
 // ─────────────────────────────────────────────
 
 /**
@@ -42,6 +44,7 @@ export const CHARACTERS: CharacterDefinition[] = [
     accentColor: "#F7A65A",
     layers: layers(MOMO_ART),
     anchorOffsets: {}, // 기준 캐릭터
+    passive: { name: "냥냥 응원", description: "어떤 책이든 별사탕 +1", candy: 1 },
     cheers: [
       "책 읽는 너, 정말 멋져! 📚",
       "냥~ 같이 책 읽자옹! 🐾",
@@ -66,6 +69,7 @@ export const CHARACTERS: CharacterDefinition[] = [
       outfit: { x: 0, y: 4, scale: 1.12 },
       prop: { x: 8, y: 0, scale: 1 },
     },
+    passive: { name: "부엉 탐구", description: "과학 책이면 퍼즐 조각 +1", genres: ["SCIENCE"], pieces: 1 },
     cheers: [
       "부엉! 오늘은 어떤 비밀을 발견할까? 🔬",
       "궁금한 게 생기면 책에게 물어보자!",
@@ -89,6 +93,7 @@ export const CHARACTERS: CharacterDefinition[] = [
       outfit: { x: 0, y: -6, scale: 0.98 },
       prop: { x: 0, y: 2, scale: 1 },
     },
+    passive: { name: "이야기 불꽃", description: "문학 책이면 마을 보스 데미지 +1", genres: ["LITERATURE"], damage: 1 },
     cheers: [
       "옛날 옛날에~ 다음 이야기 들려줘! 🐉",
       "동화책을 읽으면 내 날개가 파닥파닥!",
@@ -111,6 +116,7 @@ export const CHARACTERS: CharacterDefinition[] = [
       face: { x: 0, y: 4, scale: 1 },
       outfit: { x: 0, y: 2, scale: 1 },
     },
+    passive: { name: "먹물 붓질", description: "역사·예술 책이면 먹물 +1", genres: ["HISTORY", "ART"], ink: 1 },
     cheers: [
       "옛날 사람들은 어떻게 살았을까? 같이 알아보자!",
       "그림책 한 장에도 이야기가 숨어 있어 🎨",
@@ -133,6 +139,7 @@ export const CHARACTERS: CharacterDefinition[] = [
       outfit: { x: 0, y: -4, scale: 0.8 },
       prop: { x: -6, y: 0, scale: 1 },
     },
+    passive: { name: "책갈피 기억", description: "어떤 책이든 메인 캐릭터 친밀도 +2", mainXp: 2 },
     cheers: [
       "네가 읽은 곳, 내가 꼭 기억할게 🔖",
       "책장 사이에서 반짝반짝 깨어났어!",

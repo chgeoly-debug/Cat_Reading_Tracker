@@ -5,7 +5,7 @@ import { Check, LogOut, Pencil, RotateCcw, ShieldCheck, Trash2, UserPlus } from 
 import { useAppState } from "@/store/AppStateProvider";
 import { GENRE_META } from "@/lib/genres";
 import { PRAISE_BONUS } from "@/data/catalog";
-import { currentStage, resolvePartner, type ProfileProgress } from "@/lib/progress";
+import { currentStage, resolveBuddy, resolvePartner, resolveRegion, type ProfileProgress } from "@/lib/progress";
 import type { BookRecord, UserState } from "@/lib/types";
 import { StatusBadge, Stars, formatDate } from "@/components/tabs/Bookshelf";
 import { TribeBadge, profileEmoji } from "@/components/profile/TribeBadge";
@@ -221,7 +221,8 @@ function FamilyRow({
       <p className="leading-relaxed text-ink/70">
         보상받은 책 {progress?.stats.total ?? 0}권 · 별사탕 {Math.max(0, progress?.starCandies ?? 0)}개 · 퍼즐 조각 {progress?.puzzlePieces ?? 0}개 · 먹물 {progress?.ink ?? 0}
         <br />
-        도서관 {stage.percent}% · 아이템 {p.ownedItemIds.length}개 · 사서 {p.unlockedCharacterIds.length}명 · 파트너 {resolvePartner(p).name}
+        도서관 {stage.percent}% · 아이템 {p.ownedItemIds.length}개 · 사서 {p.unlockedCharacterIds.length}명 · 메인 {resolvePartner(p).name}
+        {resolveBuddy(p) ? ` + 파트너 ${resolveBuddy(p)!.name}` : ""} · 📍{resolveRegion(p).name}
       </p>
     </li>
   );

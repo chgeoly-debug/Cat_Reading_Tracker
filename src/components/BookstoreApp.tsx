@@ -10,6 +10,7 @@ import { PinModal } from "@/components/parent/PinModal";
 import { TopStage } from "@/components/stage/TopStage";
 import { BookForm } from "@/components/tabs/BookForm";
 import { Bookshelf } from "@/components/tabs/Bookshelf";
+import { Adventure } from "@/components/tabs/Adventure";
 import { Collection } from "@/components/tabs/Collection";
 import { TabBar, type TabId } from "@/components/tabs/TabBar";
 import { Wardrobe } from "@/components/tabs/Wardrobe";
@@ -20,7 +21,7 @@ import type { UserState } from "@/lib/types";
 type PinIntent = { kind: "parent" } | { kind: "switch"; id: string } | { kind: "add" };
 
 export function BookstoreApp() {
-  const { profile, books, progress, switchProfile, setupProfile, addProfile, isParentUnlocked, unlockParent } = useAppState();
+  const { profile, books, progress, region, switchProfile, setupProfile, addProfile, isParentUnlocked, unlockParent } = useAppState();
   const [tab, setTab] = useState<TabId>("write");
   const [pin, setPin] = useState<PinIntent | null>(null);
   const [parentMode, setParentMode] = useState(false);
@@ -30,6 +31,9 @@ export function BookstoreApp() {
 
   const pending = books.filter((b) => b.status === "PENDING").length;
   const needsSetup = profile.selectedTribe === null;
+  // 지금 마을의 보스가 나타났는데 아직 정화 전이면 모험 탭에 표시
+  const townBoss = progress.towns[region.id]?.boss;
+  const adventureBadge = townBoss?.appeared && !townBoss.defeated ? "!" : undefined;
 
   /** 부모 권한이 필요한 일: 최근에 PIN 을 입력했으면 바로, 아니면 PIN 먼저 */
   function withParent(intent: PinIntent) {
@@ -50,17 +54,18 @@ export function BookstoreApp() {
 
   return (
     <main className="mx-auto flex h-dvh max-w-2xl flex-col overflow-hidden bg-cream sm:border-x-4 sm:border-ink">
-      {/* 상단 40%: 파트너의 방 */}
+      {/* 상단 40%: 지금 머무는 마을 + 메인·파트너 캐릭터 */}
       <TopStage onProfiles={() => setProfilesOpen(true)} onCandy={() => setCandyOpen(true)} onParentMode={() => withParent({ kind: "parent" })} />
 
       {/* 하단 60%: 탭 */}
       <section className="relative flex min-h-0 flex-1 flex-col z-10 bg-cream shadow-[0_-6px_16px_rgba(45,42,62,0.18)]">
         <div className="px-4 pt-4">
-          <TabBar tab={tab} onChange={setTab} badge={{ shelf: pending, collection: progress.recruitAvailable ? "!" : undefined }} />
+          <TabBar tab={tab} onChange={setTab} badge={{ shelf: pending, collection: progress.recruitAvailable ? "!" : undefined, adventure: adventureBadge }} />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-10 pt-5" key={`${tab}:${profile.childProfileId}`}>
           <div className="anim-fade">
             {tab === "write" && <BookForm onDone={() => setTab("shelf")} />}
+            {tab === "adventure" && <Adventure />}
             {tab === "wardrobe" && <Wardrobe />}
             {tab === "collection" && <Collection />}
             {tab === "shelf" && <Bookshelf onWrite={() => setTab("write")} />}
@@ -102,7 +107,7 @@ export function BookstoreApp() {
         }}
       />
       {/* 축하 팝업은 부모 대시보드·온보딩이 닫힌 뒤에 */}
-      {!needsSetup && !parentMode && !adding && <CelebrationModal onGoCollection={() => setTab("collection")} />}
+      {!needsSetup && !parentMode && !adding && <CelebrationModal onGoCollection={() => setTab("collection")} onGoAdventure={() => setTab("adventure")} />}
     </main>
   );
 }

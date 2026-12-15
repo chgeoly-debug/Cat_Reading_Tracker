@@ -23,6 +23,7 @@ import type {
   ProfileType,
   Rating,
   ReadingStats,
+  RegionDefinition,
   StageDefinition,
   TribeId,
   UserState,
@@ -33,7 +34,9 @@ import {
   currentStage,
   deriveWorld,
   localDay,
+  resolveBuddy,
   resolvePartner,
+  resolveRegion,
   rewardedBooks,
   visibleBooks,
   type ProfileProgress,
@@ -45,7 +48,7 @@ export type SyncStatus = "local" | "syncing" | "synced" | "offline" | "error";
 /** 축하 팝업에 보여줄 새로 열린 것 (프로필별) */
 export type Unlock = {
   profileId: string;
-  kind: "item" | "character" | "stage" | "recruit" | "map" | "region" | "pieces" | "gift";
+  kind: "item" | "character" | "stage" | "recruit" | "map" | "region" | "pieces" | "gift" | "quest" | "townBoss" | "town";
   id: string;
   amount?: number;
   from?: string;
@@ -71,7 +74,12 @@ interface AppStore {
   /** 지금 프로필의, 삭제 표시를 뺀 책 */
   books: BookRecord[];
   stats: ReadingStats;
+  /** 메인 캐릭터 */
   partner: CharacterDefinition;
+  /** 메인 옆의 파트너 캐릭터 (없으면 null) */
+  buddy: CharacterDefinition | null;
+  /** 지금 머무는 마을 */
+  region: RegionDefinition;
   stage: StageDefinition;
   celebration: Unlock[];
   cloud: CloudInfo;
@@ -88,7 +96,12 @@ interface AppStore {
   deleteBook: (bookId: string) => void;
   toggleEquip: (itemId: string) => void;
   equipMany: (itemIds: string[]) => void;
+  /** 메인 캐릭터 바꾸기 (지금 파트너를 고르면 서로 자리를 바꿈) */
   selectCharacter: (id: string) => void;
+  /** 파트너 고르기 (null = 혼자 읽기). 메인과 같은 캐릭터는 고를 수 없음 */
+  selectBuddy: (id: string | null) => void;
+  /** 세계 지도에서 마을 이동. 갈 수 없는 마을이면 false */
+  travelTo: (regionId: string) => boolean;
   /** 별사탕으로 간식 주기. 별사탕이 모자라면 false */
   feedSnack: () => boolean;
   recruitTribe: (tribe: TribeId) => void;
@@ -146,6 +159,10 @@ function diffUnlocks(prev: WorldState, next: WorldState): Unlock[] {
     if (b.puzzlePieces > a.puzzlePieces) out.push({ profileId, kind: "pieces", id: "pieces", amount: b.puzzlePieces - a.puzzlePieces });
     if (b.recruitAvailable > a.recruitAvailable) out.push({ profileId, kind: "recruit", id: "recruit" });
     if (b.mapOpen && !a.mapOpen) out.push({ profileId, kind: "map", id: "map" });
+    gained("quest", a.ctx.questsDone, b.ctx.questsDone);
+    gained("townBoss", a.ctx.townBossesDefeated, b.ctx.townBossesDefeated);
+    // 지도가 열리는 순간 함께 열린 마을은 '세계 지도' 카드가 알려 줌
+    if (a.mapOpen) gained("town", a.regionIds, b.regionIds);
     // 지도가 열린 뒤에만 다른 지역 복원을 알림 (지도가 열리는 순간 이미 모인 먹물만큼 한 번에 보여줌)
     if (b.mapOpen) {
       for (const [rid, lv] of Object.entries(b.regionLevels)) {
@@ -311,10 +328,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setActiveId(id);
       saveActiveProfileId(id);
     };
+    /** 지금 함께 읽는 메인 · 파트너 · 마을 (책을 기록할 때 같이 저장 → 보상 계산) */
+    const readingWith = (p: UserState) => ({ partnerId: resolvePartner(p).id, buddyId: resolveBuddy(p)?.id, regionId: resolveRegion(p).id });
     const setBookStatus = (id: string, bookId: string, status: BookRecord["status"], praise = false) =>
       updateProfile(id, (p) => {
         const t = now();
-        const partnerId = resolvePartner(p).id;
+        const withNow = readingWith(p);
         return {
           ...p,
           books: p.books.map((b) =>
@@ -323,8 +342,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
                   ...b,
                   status,
                   reviewedAt: status === "PENDING" ? undefined : t,
-                  // 승인할 때 함께한 파트너를 기록 → 종족 보너스·친밀도 계산
-                  partnerId: status === "APPROVED" ? partnerId : b.partnerId,
+                  // 기록할 때 함께한 캐릭터·마을을 그대로 씀. 예전(기록 때 저장 안 된) 책만 승인 시점 값으로 채움
+                  ...(status === "APPROVED" && !b.partnerId ? withNow : {}),
                   praised: status === "APPROVED" && praise ? true : undefined,
                   updatedAt: t,
                 }
@@ -342,6 +361,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       books: visibleBooks(profile.books),
       stats: progress.stats,
       partner: resolvePartner(profile),
+      buddy: resolveBuddy(profile),
+      region: resolveRegion(profile),
       stage: currentStage(profile.unlockedStageIds),
       celebration: celebrations.filter((c) => c.profileId === profileId),
       cloud: { enabled: cloudEnabled, email: session?.email ?? null, status },
@@ -371,7 +392,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
               status: isParent ? "APPROVED" : "PENDING",
               createdAt: t,
               updatedAt: t,
-              ...(isParent ? { reviewedAt: t, autoApproved: true, partnerId: resolvePartner(p).id } : {}),
+              ...readingWith(p),
+              ...(isParent ? { reviewedAt: t, autoApproved: true } : {}),
             },
             ...p.books,
           ],
@@ -408,7 +430,23 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           return touch({ ...p, equipped });
         }),
       selectCharacter: (id) =>
-        updateProfile(profileId, (p) => (p.unlockedCharacterIds.includes(id) && p.selectedCharacterId !== id ? touch({ ...p, selectedCharacterId: id }) : p)),
+        updateProfile(profileId, (p) => {
+          const main = resolvePartner(p).id;
+          if (!p.unlockedCharacterIds.includes(id) || main === id) return p;
+          // 파트너를 메인으로 고르면 원래 메인이 파트너 자리로
+          const buddyCharacterId = resolveBuddy(p)?.id === id ? main : p.buddyCharacterId;
+          return touch({ ...p, selectedCharacterId: id, buddyCharacterId });
+        }),
+      selectBuddy: (id) =>
+        updateProfile(profileId, (p) => {
+          if (id !== null && (!p.unlockedCharacterIds.includes(id) || id === resolvePartner(p).id)) return p;
+          return (resolveBuddy(p)?.id ?? null) === id ? p : touch({ ...p, buddyCharacterId: id });
+        }),
+      travelTo: (regionId) => {
+        if (!progress.regionIds.includes(regionId)) return false;
+        updateProfile(profileId, (p) => (p.currentRegionId === regionId ? p : touch({ ...p, currentRegionId: regionId })));
+        return true;
+      },
       feedSnack: () => {
         if (progress.starCandies < SNACK.cost) return false;
         const characterId = resolvePartner(profile).id;
@@ -419,7 +457,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         updateProfile(profileId, (p, w) => {
           const pr = deriveWorld(w).profiles[p.childProfileId];
           if (!pr.recruitAvailable || !pr.recruitableTribes.includes(tribe)) return p;
-          return touch({ ...p, recruitedTribes: [...p.recruitedTribes, tribe], selectedCharacterId: getTribeSafe(tribe).leaderId });
+          // 새로 온 동물 사서는 메인 옆 파트너 자리로
+          return touch({ ...p, recruitedTribes: [...p.recruitedTribes, tribe], buddyCharacterId: getTribeSafe(tribe).leaderId });
         }),
       giftCandies: (toId, amount) => {
         const n = Math.floor(amount);
@@ -429,7 +468,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       },
       setupProfile: (name, tribe) =>
         updateProfile(profileId, (p) =>
-          touch({ ...p, name: name.trim() || p.name, selectedTribe: tribe, recruitedTribes: p.recruitedTribes.filter((t) => t !== tribe), selectedCharacterId: getTribeSafe(tribe).leaderId }),
+          touch({ ...p, name: name.trim() || p.name, selectedTribe: tribe, recruitedTribes: p.recruitedTribes.filter((t) => t !== tribe), selectedCharacterId: getTribeSafe(tribe).leaderId, buddyCharacterId: null }),
         ),
       addProfile: ({ name, type, tribe }) => {
         const id = `${type}-${makeId()}`;

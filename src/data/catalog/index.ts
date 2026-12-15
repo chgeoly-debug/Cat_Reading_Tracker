@@ -4,15 +4,16 @@
 // 화면과 로직에서는 아래의 *Safe 조회 함수만 사용하세요. (절대 throw 하지 않음)
 // ─────────────────────────────────────────────
 
-import type { CharacterDefinition, ItemDef, PuzzleDefinition, SceneDefinition, StageDefinition } from "../../lib/types";
+import type { CharacterDefinition, ItemDef, PuzzleDefinition, RegionDefinition, SceneDefinition, StageDefinition } from "../../lib/types";
 import { CHARACTERS, DEFAULT_CHARACTER_ID } from "./characters";
 import { ITEMS } from "./items";
 import { PUZZLES } from "./puzzles";
-import { SCENES, STAGES } from "./stages";
+import { LIBRARY_REGION_ID, REGIONS, SCENES, STAGES } from "./stages";
 
 export { BACKGROUND_FRAME, CHARACTER_FRAME, ITEMS, SLOTS } from "./items";
 export { ANCHOR_PIVOTS, CHARACTERS, DEFAULT_CHARACTER_ID } from "./characters";
-export { LIBRARY_SCENE_ID, REGIONS, SCENES, STAGES, WORLD_MAP_CONDITION } from "./stages";
+export { LIBRARY_REGION_ID, LIBRARY_SCENE_ID, REGIONS, SCENES, STAGES, WORLD_MAP_CONDITION } from "./stages";
+export { QUESTS, TOWN_BOSSES, questsOf, townBossOf } from "./towns";
 export { PUZZLES } from "./puzzles";
 export { BOSSES, bossForWeek } from "./bosses";
 export { RECRUIT_MILESTONES, TRIBES, TRIBE_IDS, getTribeSafe, isTribeId } from "./tribes";
@@ -25,6 +26,7 @@ const CHARACTER_MAP = new Map(CHARACTERS.map((c) => [c.id, c]));
 const STAGE_MAP = new Map(STAGES.map((s) => [s.id, s]));
 const PUZZLE_MAP = new Map(PUZZLES.map((p) => [p.id, p]));
 const SCENE_MAP = new Map(SCENES.map((s) => [s.id, s]));
+const REGION_MAP = new Map(REGIONS.map((r) => [r.id, r]));
 
 const warned = new Set<string>();
 function warnMissing(kind: string, id: unknown) {
@@ -80,4 +82,15 @@ export function getSceneSafe(id: string | null | undefined): SceneDefinition {
   const s = id ? SCENE_MAP.get(id) : undefined;
   if (id && !s) warnMissing("장면", id);
   return s ?? SCENES[0];
+}
+
+export function isKnownRegion(id: unknown): id is string {
+  return typeof id === "string" && REGION_MAP.has(id);
+}
+
+/** 마을 조회. 없으면 별빛 중앙 도서관 */
+export function getRegionSafe(id: string | null | undefined): RegionDefinition {
+  const r = id ? REGION_MAP.get(id) : undefined;
+  if (id && !r) warnMissing("마을", id);
+  return r ?? REGION_MAP.get(LIBRARY_REGION_ID)!;
 }

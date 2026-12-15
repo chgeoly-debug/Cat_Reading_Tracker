@@ -26,8 +26,15 @@ export interface BookRecord {
   reviewedAt?: string; // 승인/반려한 시각 (부모 플레이어 책은 자동 승인 시각)
   updatedAt: string; // 마지막 변경 시각 (기기 간 병합 기준)
   deletedAt?: string; // 삭제 표시 (병합 시 되살아나지 않도록 실제로 지우지 않음)
-  /** 승인될 때 함께했던 파트너 캐릭터 (종족 보너스·친밀도 계산용). 예전 기록은 없음 → 기본 캐릭터 */
+  /**
+   * 이 책을 함께 읽은 '메인 캐릭터' (종족 보너스·친밀도 계산용). 예전 기록은 없음 → 기본 캐릭터.
+   * (필드 이름은 예전 데이터와 맞추려고 partnerId 그대로 둠)
+   */
   partnerId?: string;
+  /** 메인 옆에서 함께 읽은 '파트너 캐릭터' (패시브 능력 계산용). 없으면 파트너 없이 읽음 */
+  buddyId?: string;
+  /** 이 책을 읽은 마을 (마을 퀘스트·보스·마을 아이템 계산용). 없으면 마을 기능 이전 기록 → 마을 진행에 세지 않음 */
+  regionId?: string;
   /** 🌟 칭찬 보너스 승인 (+별사탕 1) */
   praised?: boolean;
   /** 부모 플레이어 책: 기록하자마자 자동 승인됨 */
@@ -66,6 +73,9 @@ export type WearableSlot = Exclude<Slot, "background">;
  *  TRIBE  : 그 캐릭터의 종족이 내 종족이거나 영입한 종족일 때
  *  PUZZLE : 비밀 퍼즐을 완성했을 때
  *  BOSS   : 가족이 주간 보스를 n번째로 정화했을 때 (가족 모두에게 드랍)
+ *  REGION : 그 마을에 머무는 동안 책 n권 (마을에서만 얻는 아이템)
+ *  QUEST  : 마을 퀘스트를 끝냈을 때
+ *  TOWN_BOSS : 마을 보스를 정화했을 때 (마을 해금 조건으로도 사용)
  *  NEVER  : 직접 열 수 없음 (예전 데이터로만 보유)
  */
 export type UnlockCondition =
@@ -75,6 +85,9 @@ export type UnlockCondition =
   | { type: "TRIBE" }
   | { type: "PUZZLE"; puzzleId: string }
   | { type: "BOSS"; order: number }
+  | { type: "REGION"; regionId: string; count: number }
+  | { type: "QUEST"; questId: string }
+  | { type: "TOWN_BOSS"; regionId: string }
   | { type: "NEVER" };
 
 /**
@@ -114,6 +127,23 @@ export interface AnchorOffset {
   scale: number;
 }
 
+/**
+ * 파트너 패시브: 이 캐릭터가 '파트너'로 메인 옆에 있을 때 책 1권마다 더해지는 보상.
+ * genres 가 있으면 그 분야 책에서만 발동합니다.
+ */
+export interface PassiveDefinition {
+  name: string;
+  description: string;
+  genres?: Genre[];
+  candy?: number;
+  pieces?: number;
+  ink?: number;
+  /** 마을 보스 데미지 */
+  damage?: number;
+  /** 메인 캐릭터 친밀도 XP */
+  mainXp?: number;
+}
+
 export interface CharacterDefinition {
   id: string;
   name: string;
@@ -131,6 +161,8 @@ export interface CharacterDefinition {
   anchorOffsets: Partial<Record<WearableSlot, AnchorOffset>>;
   /** 쓰다듬을 때 하는 말 */
   cheers: string[];
+  /** 파트너로 함께할 때의 패시브 능력 */
+  passive: PassiveDefinition;
 }
 
 /** 색을 되찾아 가는 장면 (별빛 중앙 도서관 · 먹물 마을 …) */
@@ -154,17 +186,48 @@ export interface StageDefinition {
   coloredGroups: number;
 }
 
-/** 세계 지도의 지역 */
+/** 세계 지도의 지역(마을). 마을을 옮겨 다니며 그 마을에서만 얻는 아이템·퀘스트·보스를 진행 */
 export interface RegionDefinition {
   id: string;
   name: string;
   emoji: string;
   description: string;
-  /** 복원 진행 재료: library = 도서관 단계, ink = 먹물, none = 아직 잠김(곧 열림) */
-  resource: "library" | "ink" | "none";
+  /** 복원 진행 재료: library = 도서관 단계, ink = 먹물, quest = 마을 퀘스트·보스, none = 아직 잠김(곧 열림) */
+  resource: "library" | "ink" | "quest" | "none";
   /** ink 지역: 단계별 필요 먹물 (오름차순) */
   thresholds?: number[];
   sceneId?: string;
+  /** 이 마을로 이동할 수 있게 되는 조건 */
+  condition: UnlockCondition;
+  /** 세계 지도 위 위치 (%, 왼쪽 위 기준) */
+  mapPos: { x: number; y: number };
+  /** 지도에 길로 이어진 마을 */
+  links?: string[];
+}
+
+/** 마을 퀘스트: 그 마을에 머무는 동안 읽은 책만 셉니다 */
+export interface QuestDefinition {
+  id: string;
+  regionId: string;
+  emoji: string;
+  name: string;
+  description: string;
+  goal: { count: number; genre?: Genre };
+  /** 완료 보상 별사탕 (아이템 보상은 items.ts 의 condition { type: "QUEST" }) */
+  rewardCandies: number;
+}
+
+/** 마을 보스: 그 마을의 퀘스트를 모두 끝내면 나타나고, 그 뒤로 마을에서 읽은 책이 데미지 */
+export interface TownBossDefinition {
+  id: string;
+  regionId: string;
+  name: string;
+  description: string;
+  hp: number;
+  /** 약점 분야: 이 분야 책은 데미지 +1 */
+  weakGenres: Genre[];
+  art: HybridAsset;
+  purifiedArt: HybridAsset;
 }
 
 /** 2x2 비밀 책장 퍼즐: 조각 4개를 모으면 전설 아이템 */
@@ -221,7 +284,7 @@ export interface GiftRecord {
 }
 
 /** 현재 데이터 형식 버전. 형식을 바꾸면 올리고 utils/migration.ts 에 단계를 추가 */
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 
 /** 플레이어 1명(아이 또는 부모)의 상태 */
 export interface UserState {
@@ -238,8 +301,12 @@ export interface UserState {
   recruitedTribes: TribeId[];
   /** 조건과 상관없이 갖고 있는 캐릭터 (예전 버전에서 연 캐릭터 보존용) */
   grantedCharacterIds: string[];
-  /** 현재 파트너 캐릭터 */
+  /** 메인 캐릭터 (화면 가운데 · 옷장 코디 · 종족 보너스) */
   selectedCharacterId: string;
+  /** 메인 옆에 함께 있는 파트너 캐릭터 (최대 1명, null = 없음) · 패시브 능력 */
+  buddyCharacterId: string | null;
+  /** 지금 머무는 마을 (세계 지도에서 이동) */
+  currentRegionId: string;
   books: BookRecord[];
   equipped: Equipped;
   snacks: SnackRecord[];

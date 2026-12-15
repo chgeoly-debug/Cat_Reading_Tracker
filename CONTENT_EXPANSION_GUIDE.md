@@ -212,3 +212,28 @@ npm run dev         # 화면 확인
    - 읽을 수 없는 데이터는 덮어쓰기 전에 `...:unreadable-시각` 키로 보관
    - 클라우드: 읽을 수 없는 행은 덮어쓰지 않고 동기화를 멈춤
    - 모르는 필드는 지우지 않고 통과 → 더 새 버전 앱이 저장한 데이터도 보존
+
+---
+
+## 메인 캐릭터 + 파트너 캐릭터
+
+- 화면에는 **메인 캐릭터 1명 + 파트너 캐릭터 최대 1명**이 함께 나옵니다 (`UserState.selectedCharacterId` · `buddyCharacterId`).
+- 메인 = 종족 보너스(`tribes.ts`) · 옷장 코디, 파트너 = `characters.ts` 의 `passive` (책 1권마다 더해지는 보상).
+  ```ts
+  passive: { name: "먹물 붓질", description: "역사·예술 책이면 먹물 +1", genres: ["HISTORY", "ART"], ink: 1 },
+  ```
+  쓸 수 있는 값: `candy`(별사탕) · `pieces`(퍼즐 조각) · `ink`(먹물) · `damage`(마을 보스 데미지) · `mainXp`(메인 친밀도). `genres` 를 빼면 모든 분야.
+- 파트너도 함께 읽은 책 1권마다 친밀도 +1.
+- 책을 기록할 때 메인(`partnerId`) · 파트너(`buddyId`) · 마을(`regionId`)이 책에 저장되고, 승인되면 그 값으로 보상을 계산합니다.
+
+## 마을 · 마을 퀘스트 · 마을 보스
+
+- 마을 = `stages.ts` 의 `REGIONS`. `condition` 으로 이동 가능 여부, `mapPos`(지도 위 % 좌표) · `links`(지도 길)로 🗺️ 모험 탭의 지도를 그립니다.
+  `resource: "quest"` 마을은 퀘스트를 끝낼 때마다, 보스를 정화하면 장면 색 그룹이 하나씩 돌아옵니다.
+- 지금 머무는 마을에서 읽은 책만 그 마을의 진행에 셉니다 (마을 기능 이전의 책은 세지 않음).
+- 마을에서만 얻는 아이템: `items.ts` 의 condition
+  - `{ type: "REGION", regionId, count }` 그 마을에서 책 n권
+  - `{ type: "QUEST", questId }` 마을 퀘스트 완료
+  - `{ type: "TOWN_BOSS", regionId }` 마을 보스 정화 (마을 `condition` 으로 쓰면 다음 마을이 열림)
+- 퀘스트·보스 = `towns.ts`. 보스는 그 마을 퀘스트를 모두 끝낸 **다음** 마을에서 읽은 책 1권 = 데미지 1, 약점 분야 +1, 파트너 패시브 `damage` 더함.
+- 새 마을 추가 순서: ① `art/world.ts` 에 장면 색 그룹 4장 + 보스 그림 ② `stages.ts` 의 `SCENES` · `REGIONS` ③ `towns.ts` 에 퀘스트·보스 ④ `items.ts` 에 마을 아이템 (그림은 `art/town.ts`).

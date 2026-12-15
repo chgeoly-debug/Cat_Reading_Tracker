@@ -5,7 +5,7 @@ import { ChevronDown, Cloud, CloudOff, Lock } from "lucide-react";
 import { useAppState } from "@/store/AppStateProvider";
 import { GENRE_META } from "@/lib/genres";
 import { LIBRARY_SCENE_ID, SNACK, getItemSafe } from "@/data/catalog";
-import { nextGoal, nextStage } from "@/lib/progress";
+import { nextGoal, nextStage, townScene } from "@/lib/progress";
 import { CharacterArt, ItemArt, SceneArt } from "@/components/art/Art";
 import { profileEmoji } from "@/components/profile/TribeBadge";
 
@@ -18,14 +18,17 @@ const COMMON_CHEERS = [
 ];
 
 /**
- * 화면 상단 40%: 파트너의 방 (별빛 중앙 도서관 또는 배경 아이템)
- *  헤더 [🐱 첫째 ▾] [🌍 도서관 복원 %] [🍬 별사탕] … [🔒 부모 모드]
- *  파트너를 누르면 춤 + 말풍선, 오른쪽 아래 [🍬 간식 주기]
+ * 화면 상단 40%: 지금 머무는 마을 (또는 배경 아이템) + 메인 캐릭터와 파트너 캐릭터
+ *  헤더 [🐱 첫째 ▾] [📍 마을 · 복원 %] [🍬 별사탕] … [🔒 부모 모드]
+ *  캐릭터를 누르면 춤 + 말풍선, 오른쪽 아래 [🍬 간식 주기] (메인 캐릭터에게)
  */
 export function TopStage({ onProfiles, onCandy, onParentMode }: { onProfiles: () => void; onCandy: () => void; onParentMode: () => void }) {
-  const { profile, profiles, progress, stats, stage, partner, cloud, feedSnack } = useAppState();
+  const { profile, profiles, progress, stats, stage, partner, buddy, region, cloud, feedSnack } = useAppState();
   const [bubble, setBubble] = useState<string | null>(null);
+  /** 말하는 캐릭터: main / buddy */
+  const [speaker, setSpeaker] = useState<"main" | "buddy">("main");
   const [dance, setDance] = useState(0);
+  const [buddyDance, setBuddyDance] = useState(0);
   const [happy, setHappy] = useState(false);
   const [munch, setMunch] = useState(0);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -40,9 +43,11 @@ export function TopStage({ onProfiles, onCandy, onParentMode }: { onProfiles: ()
 
   const pendingAll = profiles.flatMap((p) => p.books).filter((b) => b.status === "PENDING" && !b.deletedAt).length;
   const bgItem = getItemSafe(profile.equipped.background);
+  const scene = townScene(region, progress, stage);
 
-  function say(msg: string, ms = 3600) {
+  function say(msg: string, ms = 3600, who: "main" | "buddy" = "main") {
     timers.current.forEach(clearTimeout);
+    setSpeaker(who);
     setBubble(msg);
     setHappy(true);
     timers.current = [setTimeout(() => setHappy(false), 1200), setTimeout(() => setBubble(null), ms)];
@@ -63,6 +68,11 @@ export function TopStage({ onProfiles, onCandy, onParentMode }: { onProfiles: ()
     const mine = profile.books.filter((b) => b.status === "PENDING" && !b.deletedAt).length;
     if (mine > 0) pool.push(`부모님이 책 ${mine}권을 곧 확인해 주실 거야! ⏳`);
     if (stats.total > 0) pool.push(`벌써 책을 ${stats.total}권이나 읽었어! 대단해! 🎉`);
+    const town = progress.towns[region.id];
+    const quest = town?.quests.find((q) => !q.complete);
+    if (quest) pool.push(`${region.name} 퀘스트 '${quest.quest.name}'까지 ${quest.target - quest.current}권! 📜`);
+    else if (town?.boss?.appeared && !town.boss.defeated) pool.push(`${town.boss.boss.name}이(가) 나타났어! 여기서 책을 읽어서 정화하자! 👾`);
+    if (!buddy && profile.unlockedCharacterIds.length > 1) pool.push("옷장에서 파트너를 고르면 같이 읽을 수 있어! 🤝");
     let msg = pool[Math.floor(Math.random() * pool.length)];
     if (msg === bubble && pool.length > 1) msg = pool[(pool.indexOf(msg) + 1) % pool.length];
     return msg;
@@ -71,6 +81,13 @@ export function TopStage({ onProfiles, onCandy, onParentMode }: { onProfiles: ()
   function tapPartner() {
     setDance((d) => d + 1);
     say(pickMessage());
+  }
+
+  function tapBuddy() {
+    if (!buddy) return;
+    setBuddyDance((d) => d + 1);
+    const pool = [...buddy.cheers, `내 패시브는 '${buddy.passive.name}'! ${buddy.passive.description} ✨`, `${partner.name}, 우리 같이 읽자!`];
+    say(pool[Math.floor(Math.random() * pool.length)], 3600, "buddy");
   }
 
   function snack() {
@@ -84,11 +101,11 @@ export function TopStage({ onProfiles, onCandy, onParentMode }: { onProfiles: ()
 
   return (
     <section className="relative h-[40dvh] min-h-[240px] shrink-0 overflow-hidden bg-night">
-      {/* 배경: 배경 아이템을 입었으면 그것, 아니면 별빛 중앙 도서관 (책을 읽을수록 색이 돌아옴) */}
+      {/* 배경: 배경 아이템을 입었으면 그것, 아니면 지금 머무는 마을 (책을 읽을수록 색이 돌아옴) */}
       {bgItem?.slot === "background" ? (
         <ItemArt itemId={bgItem.id} className="absolute inset-0 h-full w-full" />
       ) : (
-        <SceneArt sceneId={LIBRARY_SCENE_ID} level={stage.coloredGroups} />
+        <SceneArt key={region.id} sceneId={scene.sceneId ?? LIBRARY_SCENE_ID} level={scene.level} />
       )}
 
       {/* 헤더 */}
@@ -99,8 +116,9 @@ export function TopStage({ onProfiles, onCandy, onParentMode }: { onProfiles: ()
             <span className="max-w-[5.5rem] truncate">{profile.name}</span>
             <ChevronDown size={14} />
           </button>
-          <span className="ui-chip bg-[#BFE8FF] px-2 py-1 text-xs font-bold" title="도서관 복원">
-            🌍 {stage.percent}%
+          <span className="ui-chip bg-[#BFE8FF] px-2 py-1 text-xs font-bold" title={`${region.name} 복원 ${scene.percent}%`}>
+            {region.emoji} <span className="hidden sm:inline">{region.name} </span>
+            {scene.percent}%
           </span>
           <button onClick={onCandy} className="ui-btn bg-[#FFB3C8] px-2 py-1 text-xs font-bold" aria-label={`별사탕 ${progress.starCandies}개`}>
             🍬 {Math.max(0, progress.starCandies)}
@@ -118,40 +136,62 @@ export function TopStage({ onProfiles, onCandy, onParentMode }: { onProfiles: ()
         </button>
       </header>
 
-      {/* 파트너 */}
+      {/* 메인 캐릭터 + 파트너 캐릭터 */}
       <div className="absolute inset-x-0 bottom-3 top-14 flex items-end justify-center">
-        <div className="relative aspect-square h-full max-h-[300px]">
+        <div className="relative flex h-full items-end">
           {bubble && (
             <div
-              key={`${dance}-${munch}-${bubble}`}
-              className="ui-card anim-bubble absolute left-1/2 -top-1 z-30 w-max max-w-[min(250px,78vw)] -translate-x-1/2 bg-white px-3 py-2 text-center text-[13px] leading-snug sm:left-[80%]"
+              key={`${speaker}-${dance}-${buddyDance}-${munch}-${bubble}`}
+              className={`ui-card anim-bubble absolute -top-1 z-30 w-max max-w-[min(250px,78vw)] -translate-x-1/2 bg-white px-3 py-2 text-center text-[13px] leading-snug ${
+                speaker === "buddy" ? "left-[78%]" : buddy ? "left-[34%]" : "left-1/2 sm:left-[80%]"
+              }`}
             >
               {bubble}
             </div>
           )}
-          <button onClick={tapPartner} aria-label={`${partner.name} 쓰다듬기`} className="h-full w-full cursor-pointer outline-none">
-            <span key={munch} className={`block h-full w-full ${munch ? "anim-munch" : ""}`}>
-              <CharacterArt character={partner} equipped={profile.equipped} happy={happy} dance={dance} className="h-full w-full" />
-            </span>
-          </button>
-          {happy &&
-            [0, 1, 2].map((i) => (
-              <span
-                key={`${dance}-${munch}-${i}`}
-                className="anim-heart pointer-events-none absolute text-xl"
-                style={{ left: `${30 + i * 20}%`, top: "35%", animationDelay: `${i * 120}ms` }}
-              >
-                {i === 1 ? "💛" : "💗"}
+          <div className="relative aspect-square h-full max-h-[300px]">
+            <button onClick={tapPartner} aria-label={`메인 ${partner.name} 쓰다듬기`} className="h-full w-full cursor-pointer outline-none">
+              <span key={munch} className={`block h-full w-full ${munch ? "anim-munch" : ""}`}>
+                <CharacterArt character={partner} equipped={profile.equipped} happy={happy && speaker === "main"} dance={dance} className="h-full w-full" />
               </span>
-            ))}
+            </button>
+            {happy &&
+              speaker === "main" &&
+              [0, 1, 2].map((i) => (
+                <span
+                  key={`${dance}-${munch}-${i}`}
+                  className="anim-heart pointer-events-none absolute text-xl"
+                  style={{ left: `${30 + i * 20}%`, top: "35%", animationDelay: `${i * 120}ms` }}
+                >
+                  {i === 1 ? "💛" : "💗"}
+                </span>
+              ))}
+          </div>
+          {buddy && (
+            <div className="relative -ml-[6%] aspect-square h-[64%] max-h-[190px]">
+              <button onClick={tapBuddy} aria-label={`파트너 ${buddy.name} 쓰다듬기`} className="h-full w-full cursor-pointer outline-none">
+                <CharacterArt character={buddy} equipped={{}} happy={happy && speaker === "buddy"} dance={buddyDance} className="h-full w-full" />
+              </button>
+              <span className="ui-chip pointer-events-none absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap bg-white px-1.5 text-[10px] font-bold">
+                🤝 {buddy.passive.name}
+              </span>
+              {happy &&
+                speaker === "buddy" &&
+                [0, 1].map((i) => (
+                  <span key={`${buddyDance}-${i}`} className="anim-heart pointer-events-none absolute text-lg" style={{ left: `${35 + i * 25}%`, top: "30%", animationDelay: `${i * 120}ms` }}>
+                    💗
+                  </span>
+                ))}
+            </div>
+          )}
         </div>
       </div>
 
       {/* 간식 주기 */}
-      <button onClick={snack} className="ui-btn absolute bottom-6 right-3 z-20 flex items-center gap-1 bg-[#FFF3A8] px-3 py-2 text-sm font-bold">
+      <button onClick={snack} className="ui-btn absolute right-3 top-14 z-20 flex items-center gap-1 bg-[#FFF3A8] px-2.5 py-1.5 text-xs font-bold">
         🍬 간식 주기
         {munch > 0 && (
-          <span key={munch} className="anim-candy-fly pointer-events-none absolute -left-1 -top-2 text-lg" style={{ ["--dx" as string]: "-110px", ["--dy" as string]: "-70px" }}>
+          <span key={munch} className="anim-candy-fly pointer-events-none absolute -left-1 -top-2 text-lg" style={{ ["--dx" as string]: buddy ? "-190px" : "-110px", ["--dy" as string]: "90px" }}>
             🍬
           </span>
         )}

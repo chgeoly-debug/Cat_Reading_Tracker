@@ -9,6 +9,8 @@
 //  v1 → v2 : 멀티 캐릭터·세계관·별사탕·친밀도 필드 추가
 //  v2 → v3 : 《잃어버린 색깔을 찾아서》 가족(World) + 프로필(UserState) 구조.
 //            예전 기록 전체가 '첫째' 프로필이 되고, 별사탕·친밀도는 보정 기록으로 그대로 유지
+//  v3 → v4 : 메인 + 파트너 캐릭터(buddyCharacterId), 마을 이동(currentRegionId).
+//            예전 책은 마을 정보가 없어 마을 퀘스트·보스에는 세지 않음 (다른 보상은 그대로)
 //
 // 데이터 형식을 바꿀 때:
 //  1. lib/types.ts 의 CURRENT_SCHEMA_VERSION 을 1 올리고 타입을 수정
@@ -21,11 +23,13 @@ import {
   CHARACTERS,
   DEFAULT_CHARACTER_ID,
   ITEMS,
+  LIBRARY_REGION_ID,
   STAGES,
   getItemSafe,
   getTribeSafe,
   isKnownCharacter,
   isKnownItem,
+  isKnownRegion,
   isTribeId,
 } from "../data/catalog";
 import { GENRES } from "../lib/genres";
@@ -147,6 +151,15 @@ const MIGRATIONS: Record<number, (s: Raw) => Raw> = {
       updatedAt: at,
     };
   },
+
+  // v3 → v4: 프로필마다 파트너(없음)와 지금 머무는 마을(도서관) 추가
+  3: (s) => ({
+    ...s,
+    schemaVersion: 4,
+    profiles: (Array.isArray(s.profiles) ? s.profiles : []).map((p) =>
+      isObj(p) ? { ...p, schemaVersion: 4, buddyCharacterId: p.buddyCharacterId ?? null, currentRegionId: p.currentRegionId ?? LIBRARY_REGION_ID } : p,
+    ),
+  }),
 };
 
 /** 저장된 데이터의 형식 버전 (schemaVersion 이 없던 첫 버전은 1) */
@@ -196,6 +209,8 @@ function normalizeBook(raw: unknown): BookRecord | null {
     deletedAt: isStr(b.deletedAt) ? b.deletedAt : undefined,
     // 사라진 캐릭터여도 기록은 남겨 둠 (계산할 때만 기본 캐릭터로 대체)
     partnerId: isStr(b.partnerId) ? b.partnerId : undefined,
+    buddyId: isStr(b.buddyId) ? b.buddyId : undefined,
+    regionId: isStr(b.regionId) ? b.regionId : undefined,
     praised: b.praised === true ? true : undefined,
     autoApproved: b.autoApproved === true ? true : undefined,
   };
@@ -252,6 +267,8 @@ export function normalizeProfile(s: Raw, worldId: string): UserState | null {
     recruitedTribes,
     grantedCharacterIds: [...new Set(strList(s.grantedCharacterIds))],
     selectedCharacterId: isStr(s.selectedCharacterId) ? s.selectedCharacterId : DEFAULT_CHARACTER_ID,
+    buddyCharacterId: isStr(s.buddyCharacterId) ? s.buddyCharacterId : null,
+    currentRegionId: isStr(s.currentRegionId) ? s.currentRegionId : LIBRARY_REGION_ID,
     books,
     equipped,
     snacks: uniqueById((Array.isArray(s.snacks) ? s.snacks : []).map(normalizeSnack).filter((x): x is SnackRecord => x !== null)),
@@ -326,6 +343,14 @@ function fillDerived(p: UserState, pr: ReturnType<typeof deriveProfile>): UserSt
     selectedCharacterId = unlockedCharacterIds.includes(leader) ? leader : (unlockedCharacterIds[0] ?? DEFAULT_CHARACTER_ID);
   }
 
+  // 파트너: 모르는 id 는 보존, 잠긴 캐릭터이거나 메인과 같으면 해제
+  let buddyCharacterId = p.buddyCharacterId;
+  if (buddyCharacterId && isKnownCharacter(buddyCharacterId) && (!unlockedCharacterIds.includes(buddyCharacterId) || buddyCharacterId === selectedCharacterId)) {
+    buddyCharacterId = null;
+  }
+  // 마을: 모르는 id 는 보존(화면은 도서관), 아직 못 가는 마을이면 도서관으로
+  const currentRegionId = isKnownRegion(p.currentRegionId) && !pr.regionIds.includes(p.currentRegionId) ? LIBRARY_REGION_ID : p.currentRegionId;
+
   return {
     ...p,
     ownedItemIds,
@@ -333,6 +358,8 @@ function fillDerived(p: UserState, pr: ReturnType<typeof deriveProfile>): UserSt
     unlockedStageIds,
     equipped,
     selectedCharacterId,
+    buddyCharacterId,
+    currentRegionId,
     starCandies: pr.starCandies,
     characterAffinity: pr.characterAffinity,
     puzzlePieces: pr.puzzlePieces,

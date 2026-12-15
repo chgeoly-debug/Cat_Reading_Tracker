@@ -1,9 +1,10 @@
 "use client";
 
-export type TabId = "write" | "wardrobe" | "collection" | "shelf";
+export type TabId = "write" | "adventure" | "wardrobe" | "collection" | "shelf";
 
 const TABS: { id: TabId; label: string; emoji: string }[] = [
   { id: "write", label: "기록", emoji: "📖" },
+  { id: "adventure", label: "모험", emoji: "🗺️" },
   { id: "wardrobe", label: "옷장", emoji: "👕" },
   { id: "collection", label: "도감", emoji: "🧩" },
   { id: "shelf", label: "책장", emoji: "📜" },
@@ -11,7 +12,7 @@ const TABS: { id: TabId; label: string; emoji: string }[] = [
 
 export function TabBar({ tab, onChange, badge }: { tab: TabId; onChange: (t: TabId) => void; badge?: Partial<Record<TabId, number | string>> }) {
   return (
-    <nav role="tablist" className="grid grid-cols-4 gap-2.5 px-1">
+    <nav role="tablist" className="grid grid-cols-5 gap-2 px-1">
       {TABS.map(({ id, label, emoji }) => {
         const on = id === tab;
         return (
@@ -20,7 +21,7 @@ export function TabBar({ tab, onChange, badge }: { tab: TabId; onChange: (t: Tab
             role="tab"
             aria-selected={on}
             onClick={() => onChange(id)}
-            className={`ui-btn relative flex items-center justify-center gap-1 py-2 text-sm font-bold ${on ? "bg-[#FFB347] text-ink" : "bg-white text-ink/75"}`}
+            className={`ui-btn relative flex flex-col items-center justify-center gap-0 py-1.5 text-xs font-bold sm:flex-row sm:gap-1 sm:py-2 sm:text-sm ${on ? "bg-[#FFB347] text-ink" : "bg-white text-ink/75"}`}
           >
             <span>{emoji}</span>
             {label}

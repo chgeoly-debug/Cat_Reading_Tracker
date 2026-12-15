@@ -5,7 +5,7 @@ import { Check, Heart, Lock } from "lucide-react";
 import { useAppState } from "@/store/AppStateProvider";
 import { CHARACTERS, ITEMS, LIBRARY_SCENE_ID, SLOTS, getItemSafe, getTribeSafe } from "@/data/catalog";
 import type { Rarity, Slot } from "@/lib/types";
-import { affinityLevel, affinityProgress, conditionLabel, conditionUnit, getProgress } from "@/lib/progress";
+import { affinityLevel, affinityProgress, conditionLabel, conditionUnit, getProgress, townScene } from "@/lib/progress";
 import { CharacterArt, ItemArt, SceneArt } from "@/components/art/Art";
 
 export const RARITY: Record<Rarity, { label: string; bg: string; ring: string }> = {
@@ -43,33 +43,83 @@ export function LockedInfo({ label, current, target, unit = "권" }: { label: st
   );
 }
 
-/** 옷장 위: 함께 읽을 파트너 바꾸기 */
+/** 옷장 위: 메인 캐릭터와 파트너 캐릭터(최대 1명) 고르기 */
 function PartnerPicker() {
-  const { profile, partner, selectCharacter } = useAppState();
+  const { profile, partner, buddy, selectCharacter, selectBuddy } = useAppState();
+  const [mode, setMode] = useState<"main" | "buddy">("main");
   const { shake, trigger } = useShake();
   // 열린 캐릭터 먼저, 잠긴 캐릭터는 이름을 가린 채 뒤에
   const list = [...CHARACTERS].sort((a, b) => Number(!profile.unlockedCharacterIds.includes(a.id)) - Number(!profile.unlockedCharacterIds.includes(b.id)));
+  const mainTribe = getTribeSafe(partner.tribe);
+
+  function pick(id: string, open: boolean) {
+    if (!open) return trigger(id);
+    if (mode === "main") selectCharacter(id);
+    else if (id === partner.id) trigger(id); // 메인은 파트너가 될 수 없음
+    else selectBuddy(buddy?.id === id ? null : id);
+  }
+
   return (
-    <section>
-      <h3 className="mb-2 text-sm font-bold">🤝 함께 읽을 파트너</h3>
+    <section className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-bold">🤝 함께 읽을 캐릭터</h3>
+        <div className="flex gap-1.5" role="tablist">
+          {(
+            [
+              ["main", "⭐ 메인"],
+              ["buddy", "🤝 파트너"],
+            ] as const
+          ).map(([m, label]) => (
+            <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`ui-btn px-2.5 py-1 text-xs font-bold ${mode === m ? "bg-[#FFB347]" : "bg-white text-ink/70"}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 지금 함께하는 두 캐릭터와 보너스 요약 */}
+      <div className="ui-card grid grid-cols-2 gap-2 bg-[#FFF8EC] p-2 text-[11px] leading-snug">
+        <div className="flex flex-col gap-0.5">
+          <span className="font-bold">⭐ 메인 · {partner.name}</span>
+          <span className="text-ink/70">
+            {mainTribe.emoji} {mainTribe.perk}
+          </span>
+        </div>
+        <div className="flex flex-col gap-0.5">
+          <span className="font-bold">🤝 파트너 · {buddy ? buddy.name : "없음"}</span>
+          <span className="text-ink/70">{buddy ? `'${buddy.passive.name}' ${buddy.passive.description} · 친밀도 +1` : "파트너를 고르면 패시브 보너스가 더해져요"}</span>
+        </div>
+      </div>
+
       <div className="no-scrollbar -mx-4 flex gap-3.5 overflow-x-auto px-5 pb-2 pt-1">
+        {mode === "buddy" && (
+          <button onClick={() => selectBuddy(null)} aria-pressed={!buddy} className={`ui-btn flex w-24 shrink-0 flex-col items-center justify-center gap-1 p-2 text-center ${!buddy ? "bg-[#FFF3A8]" : "bg-white"}`}>
+            <span className="text-3xl">🙅</span>
+            <span className="text-[12px] font-bold">혼자 읽기</span>
+            <span className="text-[10px] text-ink/65">파트너 없음</span>
+          </button>
+        )}
         {list.map((c) => {
           const open = profile.unlockedCharacterIds.includes(c.id);
-          const on = partner.id === c.id;
+          const isMain = partner.id === c.id;
+          const isBuddy = buddy?.id === c.id;
+          const on = mode === "main" ? isMain : isBuddy;
           const xp = profile.characterAffinity[c.id] ?? 0;
           const level = affinityLevel(xp);
           const next = affinityProgress(xp);
           const tribe = getTribeSafe(c.tribe);
+          const disabled = mode === "buddy" && isMain;
           return (
             <button
               key={c.id}
-              onClick={() => (open ? selectCharacter(c.id) : trigger(c.id))}
+              onClick={() => pick(c.id, open)}
               aria-pressed={on}
-              className={`ui-btn relative flex w-32 shrink-0 flex-col text-left ${on ? "bg-[#FFF3A8]" : "bg-white"} ${shake === c.id ? "anim-shake" : ""}`}
+              className={`ui-btn relative flex w-32 shrink-0 flex-col text-left ${on ? "bg-[#FFF3A8]" : "bg-white"} ${disabled ? "opacity-60" : ""} ${shake === c.id ? "anim-shake" : ""}`}
             >
               <div className="relative h-24 bg-[#F3F1F8]">
-                <CharacterArt character={c} equipped={open ? profile.equipped : {}} dim={!open} idle={on} className="h-full w-full" />
-                {on && <span className="ui-chip absolute right-1 top-1 bg-[#2FB872] px-1 text-[10px] font-bold text-white">함께하는 중</span>}
+                <CharacterArt character={c} equipped={open && isMain ? profile.equipped : {}} dim={!open} idle={isMain || isBuddy} className="h-full w-full" />
+                {isMain && <span className="ui-chip absolute right-1 top-1 bg-[#E8661C] px-1 text-[10px] font-bold text-white">⭐ 메인</span>}
+                {isBuddy && <span className="ui-chip absolute right-1 top-1 bg-[#2FB872] px-1 text-[10px] font-bold text-white">🤝 파트너</span>}
               </div>
               <div className="flex flex-col gap-1 p-2">
                 <span className="truncate text-[13px] font-bold">{open ? c.name : "???"}</span>
@@ -77,19 +127,26 @@ function PartnerPicker() {
                   {tribe.emoji} {tribe.name}
                 </span>
                 {open ? (
-                  <>
-                    <span className="flex items-center gap-0.5" aria-label={`친밀도 ${level}단계`}>
-                      {[0, 1, 2, 3, 4].map((i) => (
-                        <Heart key={i} size={11} className={i < level ? "fill-[#FF5A5F] text-ink" : "text-ink/25"} />
-                      ))}
+                  mode === "buddy" ? (
+                    <span className="text-[10px] leading-snug text-[#3B4BA8]">
+                      <b>{c.passive.name}</b> · {c.passive.description}
                     </span>
-                    <span className="text-[10px] text-ink/65">{next ? `XP ${next.have}/${next.need}` : "친밀도 최고!"}</span>
-                  </>
+                  ) : (
+                    <>
+                      <span className="flex items-center gap-0.5" aria-label={`친밀도 ${level}단계`}>
+                        {[0, 1, 2, 3, 4].map((i) => (
+                          <Heart key={i} size={11} className={i < level ? "fill-[#FF5A5F] text-ink" : "text-ink/25"} />
+                        ))}
+                      </span>
+                      <span className="text-[10px] text-ink/65">{next ? `XP ${next.have}/${next.need}` : "친밀도 최고!"}</span>
+                    </>
+                  )
                 ) : (
                   <span className="text-[10px] font-bold text-[#E0384A]">
                     <Lock size={10} className="inline" /> {c.condition.type === "TRIBE" ? "도감에서 영입" : conditionLabel(c.condition)}
                   </span>
                 )}
+                {disabled && open && <span className="text-[10px] text-ink/60">지금 메인이에요</span>}
               </div>
             </button>
           );
@@ -99,24 +156,25 @@ function PartnerPicker() {
   );
 }
 
-/** 배경 탭 첫 카드: 세계관 '별빛 중앙 도서관' (배경 아이템을 벗으면 보임) */
+/** 배경 탭 첫 카드: 지금 머무는 마을 (배경 아이템을 벗으면 보임) */
 function WorldCard() {
-  const { profile, stage, toggleEquip } = useAppState();
+  const { profile, progress, region, stage, toggleEquip } = useAppState();
   const worn = !getItemSafe(profile.equipped.background);
+  const scene = townScene(region, progress, stage);
   return (
     <button
       onClick={() => !worn && profile.equipped.background && toggleEquip(profile.equipped.background)}
       className={`ui-btn relative col-span-2 flex text-left sm:col-span-3 ${worn ? "bg-[#FFF3A8]" : "bg-white"}`}
     >
       <div className="relative h-24 w-40 shrink-0">
-        <SceneArt sceneId={LIBRARY_SCENE_ID} level={stage.coloredGroups} />
+        <SceneArt sceneId={scene.sceneId ?? LIBRARY_SCENE_ID} level={scene.level} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 p-3">
-        <span className="text-[11px] font-bold text-[#3B4BA8]">🌍 세계관 · 별빛 중앙 도서관</span>
+        <span className="text-[11px] font-bold text-[#3B4BA8]">📍 지금 머무는 마을</span>
         <span className="text-sm font-bold">
-          {stage.name} ({stage.percent}%)
+          {region.emoji} {region.resource === "library" ? `${stage.name} (${stage.percent}%)` : `${region.name} (${scene.percent}%)`}
         </span>
-        <span className="text-[11px] text-ink/70">{stage.description}</span>
+        <span className="text-[11px] text-ink/70">{region.resource === "library" ? stage.description : region.description}</span>
       </div>
       {worn && (
         <span className="ui-chip absolute right-1.5 top-1.5 flex items-center gap-0.5 bg-[#FFB347] px-1.5 text-[10px] font-bold">
@@ -127,7 +185,7 @@ function WorldCard() {
   );
 }
 
-/** 👕 옷장: 파트너 전환 + 배경·모자·얼굴·의상·소품 스티커 코디 */
+/** 👕 옷장: 메인·파트너 고르기 + 배경·모자·얼굴·의상·소품 스티커 코디 */
 export function Wardrobe() {
   const { profile, progress, toggleEquip } = useAppState();
   const [slot, setSlot] = useState<Slot>("hat");

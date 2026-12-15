@@ -5,6 +5,7 @@ import { HAT_SVG } from "./art/hats";
 import { LEGENDARY_SVG } from "./art/legendary";
 import { OUTFIT_SVG } from "./art/outfits";
 import { PROP_SVG } from "./art/props";
+import { TOWN_SVG } from "./art/town";
 
 // ─────────────────────────────────────────────
 // 아이템 마스터 데이터
@@ -64,12 +65,23 @@ const DEFS: Def[] = [
   { id: "prop-dust-plush", name: "먼지 뭉치 인형", slot: "prop", rarity: "special", condition: { type: "BOSS", order: 1 }, description: "정화된 먼지 뭉치가 보송보송 인형이 됐어요", preview: "120 124 76 72" },
   { id: "hat-weekend-sunhat", name: "주말 밀짚모자", slot: "hat", rarity: "special", condition: { type: "BOSS", order: 2 }, description: "가족 나들이 가는 주말의 모자", preview: "32 12 136 58" },
   { id: "outfit-picnic-apron", name: "피크닉 앞치마", slot: "outfit", rarity: "special", condition: { type: "BOSS", order: 3 }, description: "온 가족 책 소풍 준비 완료!", preview: "56 120 88 76" },
+
+  // ── 마을: 그 마을에 머무는 동안만 얻는 아이템 (마을 책 n권 · 마을 퀘스트 · 마을 보스, towns.ts) ──
+  { id: "hat-book-cap", name: "책 지붕 모자", slot: "hat", condition: { type: "REGION", regionId: "region-library", count: 2 }, description: "도서관 책장에서 꺼낸 펼친 책 모자", preview: "40 14 124 64" },
+  { id: "prop-star-lantern", name: "별빛 손등불", slot: "prop", rarity: "rare", condition: { type: "QUEST", questId: "q-lib-science" }, description: "도서관 서가를 밝히는 작은 등불", preview: "126 66 76 128" },
+  { id: "outfit-librarian-badge", name: "별빛 사서 배지", slot: "outfit", rarity: "legendary", condition: { type: "TOWN_BOSS", regionId: "region-library" }, description: "먼지 대왕을 정화한 사서의 배지", preview: "70 126 60 64" },
+  { id: "hat-ink-bandana", name: "먹물 두건", slot: "hat", condition: { type: "REGION", regionId: "region-ink-village", count: 2 }, description: "먹물 마을 수인족이 즐겨 쓰는 두건", preview: "40 14 132 72" },
+  { id: "prop-ink-brush", name: "먹물 붓", slot: "prop", rarity: "rare", condition: { type: "QUEST", questId: "q-ink-art" }, description: "한 번 그으면 색이 번지는 마법 붓", preview: "130 84 66 110" },
+  { id: "outfit-lantern-necklace", name: "색동 등불 목걸이", slot: "outfit", rarity: "legendary", condition: { type: "TOWN_BOSS", regionId: "region-ink-village" }, description: "먹물 도깨비가 고마워서 준 등불 목걸이", preview: "56 118 88 52" },
+  { id: "hat-cloud-beanie", name: "구름 모자", slot: "hat", condition: { type: "REGION", regionId: "region-cloud-observatory", count: 2 }, description: "천문대 구름을 한 움큼 떼어 만든 모자", preview: "40 8 120 64" },
+  { id: "prop-telescope", name: "꼬마 망원경", slot: "prop", rarity: "rare", condition: { type: "QUEST", questId: "q-obs-science" }, description: "멀리 있는 별 이야기도 또렷이", preview: "120 80 90 116" },
+  { id: "face-star-stickers", name: "별 볼 스티커", slot: "face", rarity: "legendary", condition: { type: "TOWN_BOSS", regionId: "region-cloud-observatory" }, description: "먹구름이 걷힌 밤하늘의 별 두 개", preview: "40 80 120 44" },
 ];
 
 /** 원래 희귀도 (전설·특별은 위에서 지정) */
 const RARE = new Set(["bg-library", "hat-astronaut", "bg-castle", "outfit-wizard", "hat-crown"]);
 
-const SVG_BY_ID: Record<string, string> = { ...BACKGROUND_SVG, ...HAT_SVG, ...FACE_SVG, ...OUTFIT_SVG, ...PROP_SVG, ...LEGENDARY_SVG };
+const SVG_BY_ID: Record<string, string> = { ...BACKGROUND_SVG, ...HAT_SVG, ...FACE_SVG, ...OUTFIT_SVG, ...PROP_SVG, ...LEGENDARY_SVG, ...TOWN_SVG };
 
 export const ITEMS: ItemDef[] = DEFS.map(({ preview, rarity, ...d }) => {
   const frame = d.slot === "background" ? BACKGROUND_FRAME : CHARACTER_FRAME;
