@@ -4,10 +4,11 @@ import { useState, type FormEvent } from "react";
 import { Check, LogOut, Pencil, RotateCcw, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { useAppState } from "@/store/AppStateProvider";
 import { GENRE_META } from "@/lib/genres";
-import { PRAISE_BONUS } from "@/data/catalog";
+import { DEEP_THOUGHT_BONUS, PRAISE_BONUS } from "@/data/catalog";
 import { currentStage, resolveBuddy, resolvePartner, resolveRegion, type ProfileProgress } from "@/lib/progress";
 import type { BookRecord, UserState } from "@/lib/types";
-import { StatusBadge, Stars, formatDate } from "@/components/tabs/Bookshelf";
+import { DeepThoughtBadge, StatusBadge, Stars, formatDate } from "@/components/tabs/Bookshelf";
+import { EssayToggle } from "@/components/interview/EssayView";
 import { TribeBadge, profileEmoji } from "@/components/profile/TribeBadge";
 import { BackupSection } from "./BackupSection";
 import { CloudSection } from "./CloudSection";
@@ -98,12 +99,23 @@ export function ParentPanel({ onExit, onAddProfile }: { onExit: () => void; onAd
                           <p className="mt-0.5 text-[10px] text-ink/65">승인하면 함께할 파트너: {resolvePartner(p).name}</p>
                         </div>
                       </div>
+                      {(b.isDeepThoughtCompleted || b.parentConversationTip) && (
+                        <div className="mt-2 flex flex-col items-start gap-1.5">
+                          {b.isDeepThoughtCompleted && <DeepThoughtBadge className="text-[11px]" />}
+                          {b.parentConversationTip && (
+                            <p className="rounded-xl bg-[#EBF8FF] px-2.5 py-1.5 text-xs leading-relaxed text-sky-900">
+                              <span className="font-bold">💡 부모님 대화 팁</span> · {b.parentConversationTip}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                      {b.structuredEssay && <EssayToggle essay={b.structuredEssay} label="📝 아이가 쓴 3단 독후감" />}
                       <div className="mt-3 grid grid-cols-2 gap-3">
                         <button onClick={() => rejectBook(p.childProfileId, b.id)} className="ui-btn flex items-center justify-center gap-1 bg-[#FFB3C8] py-2 text-sm font-bold">
                           <RotateCcw size={14} /> 다시 읽기
                         </button>
                         <button onClick={() => approveBook(p.childProfileId, b.id)} className="ui-btn flex items-center justify-center gap-1 bg-[#8FE3B4] py-2 text-sm font-bold">
-                          <Check size={15} strokeWidth={3} /> 승인
+                          <Check size={15} strokeWidth={3} /> 승인{b.isDeepThoughtCompleted ? ` (🧠 +🍬${DEEP_THOUGHT_BONUS} 포함)` : ""}
                         </button>
                         <button onClick={() => approveBook(p.childProfileId, b.id, true)} className="ui-btn col-span-2 bg-[#FFD43B] py-2 text-sm font-bold">
                           🌟 칭찬 보너스 승인 (+별사탕 {PRAISE_BONUS}개)
@@ -124,6 +136,7 @@ export function ParentPanel({ onExit, onAddProfile }: { onExit: () => void; onAd
                   <li key={`${p.childProfileId}:${b.id}`} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
                     <span className="truncate">
                       {profileEmoji(p)} {p.name} · {GENRE_META[b.genre].emoji} {b.title}
+                      {b.isDeepThoughtCompleted ? " 🧠" : ""}
                     </span>
                     <StatusBadge book={b} />
                   </li>

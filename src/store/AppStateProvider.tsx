@@ -17,6 +17,8 @@ import {
 import { cloudEnabled, getSupabase } from "@/lib/supabase";
 import { pushRemote, subscribeRemote } from "@/lib/cloudSync";
 import type {
+  InterviewTurn,
+  StructuredEssay,
   BookRecord,
   CharacterDefinition,
   Genre,
@@ -42,6 +44,13 @@ import {
   type ProfileProgress,
   type WorldProgress,
 } from "@/lib/progress";
+
+/** 🎙️ AI 사서 인터뷰 결과 (기록할 때 책과 함께 저장) */
+export interface BookInterview {
+  history: InterviewTurn[];
+  essay: StructuredEssay;
+  parentConversationTip?: string;
+}
 
 export type SyncStatus = "local" | "syncing" | "synced" | "offline" | "error";
 
@@ -89,7 +98,7 @@ interface AppStore {
   lockParent: () => void;
   switchProfile: (id: string) => void;
   /** 기록하기. 부모 플레이어 책은 바로 자동 승인 → { rewarded } 는 오늘 보상을 받았는지 */
-  addBook: (input: { title: string; genre: Genre; rating: Rating }) => { autoApproved: boolean; rewarded: boolean };
+  addBook: (input: { title: string; genre: Genre; rating: Rating; interview?: BookInterview }) => { autoApproved: boolean; rewarded: boolean };
   approveBook: (profileId: string, bookId: string, praise?: boolean) => void;
   rejectBook: (profileId: string, bookId: string) => void;
   resubmitBook: (bookId: string) => void;
@@ -376,7 +385,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       switchProfile: (id) => {
         if (live.some((p) => p.childProfileId === id)) switchTo(id);
       },
-      addBook: ({ title, genre, rating }) => {
+      addBook: ({ title, genre, rating, interview }) => {
         const isParent = profile.profileType === "parent";
         const t = now();
         // 부모 플레이어: 오늘 이미 보상받은 책이 있으면 기록만 (자동 승인)
@@ -394,6 +403,15 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
               updatedAt: t,
               ...readingWith(p),
               ...(isParent ? { reviewedAt: t, autoApproved: true } : {}),
+              ...(interview
+                ? {
+                    interviewHistory: interview.history,
+                    structuredEssay: interview.essay,
+                    // 질문 3개에 모두 답하고 독후감까지 냈을 때만 🧠 깊은 생각 보너스
+                    isDeepThoughtCompleted: interview.history.filter((h) => h.answer.trim()).length >= 3,
+                    parentConversationTip: interview.parentConversationTip || undefined,
+                  }
+                : {}),
             },
             ...p.books,
           ],

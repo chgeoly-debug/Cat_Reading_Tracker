@@ -5,6 +5,17 @@ import { useAppState } from "@/store/AppStateProvider";
 import { TIMELINE, getCharacterSafe, getRegionSafe, isKnownCharacter, isKnownRegion } from "@/data/catalog";
 import { GENRES, GENRE_META } from "@/lib/genres";
 import type { BookRecord } from "@/lib/types";
+import { DEEP_THOUGHT_BONUS } from "@/data/catalog";
+import { EssayToggle } from "@/components/interview/EssayView";
+
+/** 🧠 깊은 생각 완주 배지 (AI 사서 인터뷰 4단계를 마치고 독후감을 낸 책) */
+export function DeepThoughtBadge({ className = "" }: { className?: string }) {
+  return (
+    <span className={`ui-chip shrink-0 bg-[#FEFCBF] px-1.5 text-[10px] font-bold ${className}`} style={{ ["--ring" as string]: "#F6AD55" }}>
+      🧠 깊은 생각 완주 +🍬{DEEP_THOUGHT_BONUS}
+    </span>
+  );
+}
 
 export function StatusBadge({ book }: { book: Pick<BookRecord, "status" | "praised" | "autoApproved"> }) {
   if (book.status === "APPROVED")
@@ -93,7 +104,7 @@ export function Bookshelf({ onWrite }: { onWrite: () => void }) {
             const g = GENRE_META[b.genre];
             const noReward = b.status === "APPROVED" && !rewarded.has(b.id);
             return (
-              <li key={b.id} className="ui-card flex items-center gap-3 bg-white p-2.5">
+              <li key={b.id} className="ui-card flex flex-wrap items-center gap-3 bg-white p-2.5">
                 <div className="ui-chip flex h-11 w-9 shrink-0 items-center justify-center bg-[#FFF1E2] text-xl">{g.emoji}</div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
@@ -122,6 +133,12 @@ export function Bookshelf({ onWrite }: { onWrite: () => void }) {
                   <button onClick={() => confirm(`『${b.title}』 기록을 지울까요?`) && deleteBook(b.id)} aria-label="기록 삭제" className="shrink-0 p-1.5 text-ink/30 hover:text-[#E0384A]">
                     <Trash2 size={16} />
                   </button>
+                )}
+                {b.structuredEssay && (
+                  <div className="w-full">
+                    {b.isDeepThoughtCompleted && <DeepThoughtBadge />}
+                    <EssayToggle essay={b.structuredEssay} label="📝 내 독후감" />
+                  </div>
                 )}
               </li>
             );

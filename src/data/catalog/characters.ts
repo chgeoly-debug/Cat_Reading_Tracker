@@ -38,7 +38,7 @@ export const CHARACTERS: CharacterDefinition[] = [
     id: "momo",
     name: "치즈냥 모모",
     species: "아기 고양이",
-    description: "하늘색 리본을 단 치즈 아기 고양이. 별빛 중앙 도서관의 꼬마 사서",
+    description: "주황 줄무늬 치즈 아기 고양이. 별빛 중앙 도서관의 꼬마 사서",
     tribe: "cat",
     condition: { type: "TRIBE" },
     accentColor: "#F7A65A",

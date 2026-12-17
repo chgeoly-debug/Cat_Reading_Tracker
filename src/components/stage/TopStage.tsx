@@ -8,6 +8,7 @@ import { LIBRARY_SCENE_ID, SNACK, getItemSafe } from "@/data/catalog";
 import { nextGoal, nextStage, townScene } from "@/lib/progress";
 import { CharacterArt, ItemArt, SceneArt } from "@/components/art/Art";
 import { profileEmoji } from "@/components/profile/TribeBadge";
+import { useSpeaking } from "@/lib/speech";
 
 /** 모든 캐릭터가 함께 쓰는 응원 문구 (캐릭터 고유 문구는 catalog/characters.ts 의 cheers) */
 const COMMON_CHEERS = [
@@ -32,6 +33,17 @@ export function TopStage({ onProfiles, onCandy, onParentMode }: { onProfiles: ()
   const [happy, setHappy] = useState(false);
   const [munch, setMunch] = useState(0);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // 🎙️ AI 사서 인터뷰에서 질문을 읽어 주는 동안: 메인 캐릭터가 반짝이며 입을 오물오물
+  const talking = useSpeaking();
+  const [mouth, setMouth] = useState(false);
+  useEffect(() => {
+    if (!talking) {
+      setMouth(false);
+      return;
+    }
+    const id = setInterval(() => setMouth((m) => !m), 230);
+    return () => clearInterval(id);
+  }, [talking]);
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   // 프로필이 바뀌면 말풍선 정리
@@ -149,10 +161,26 @@ export function TopStage({ onProfiles, onCandy, onParentMode }: { onProfiles: ()
               {bubble}
             </div>
           )}
-          <div className="relative aspect-square h-full max-h-[300px]">
+          <div className={`relative aspect-square h-full max-h-[300px] ${talking ? "anim-talk" : ""}`}>
+            {talking && (
+              <>
+                <span className="anim-talk-glow pointer-events-none absolute inset-[12%] rounded-full" aria-hidden />
+                {[
+                  [8, 18, 0],
+                  [80, 12, 0.3],
+                  [88, 52, 0.6],
+                  [4, 56, 0.9],
+                ].map(([x, y, d], i) => (
+                  <span key={i} className="anim-twinkle pointer-events-none absolute z-10 text-lg" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${d}s` }} aria-hidden>
+                    ✨
+                  </span>
+                ))}
+                <span className="ui-chip pointer-events-none absolute -top-1 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap bg-white px-2 text-[11px] font-bold text-orange-600">🎙️ 사서가 질문하는 중</span>
+              </>
+            )}
             <button onClick={tapPartner} aria-label={`메인 ${partner.name} 쓰다듬기`} className="h-full w-full cursor-pointer outline-none">
               <span key={munch} className={`block h-full w-full ${munch ? "anim-munch" : ""}`}>
-                <CharacterArt character={partner} equipped={profile.equipped} happy={happy && speaker === "main"} dance={dance} className="h-full w-full" />
+                <CharacterArt character={partner} equipped={profile.equipped} happy={talking ? mouth : happy && speaker === "main"} dance={dance} className="h-full w-full" />
               </span>
             </button>
             {happy &&

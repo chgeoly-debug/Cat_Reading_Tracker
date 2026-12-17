@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Gift, Minus, Plus } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { useAppState } from "@/store/AppStateProvider";
-import { CANDY_PER_BOOK, PRAISE_BONUS, SNACK } from "@/data/catalog";
+import { CANDY_PER_BOOK, DEEP_THOUGHT_BONUS, PRAISE_BONUS, SNACK } from "@/data/catalog";
 import { profileEmoji } from "@/components/profile/TribeBadge";
 
 /** 🍬 별사탕 주머니: 잔액 내역 + (부모 플레이어) 아이에게 선물하기 */
@@ -34,7 +34,7 @@ export function CandySheet({ open, onClose }: { open: boolean; onClose: () => vo
           <div className="text-4xl">🍬</div>
           <h2 className="text-lg font-bold">별사탕 {balance}개</h2>
           <p className="text-xs text-ink/70">
-            책 1권 승인 = {CANDY_PER_BOOK}개 · 🌟 칭찬 보너스 +{PRAISE_BONUS} · 🐱 묘인족 파트너 +1
+            책 1권 승인 = {CANDY_PER_BOOK}개 · 🌟 칭찬 보너스 +{PRAISE_BONUS} · 🧠 깊은 생각 +{DEEP_THOUGHT_BONUS} · 🐱 묘인족 파트너 +1
           </p>
         </div>
         <div className="ui-card space-y-1 bg-white p-3">

@@ -6,6 +6,8 @@
 export const CANDY_PER_BOOK = 2;
 /** 🌟 칭찬 보너스 승인 */
 export const PRAISE_BONUS = 1;
+/** 🧠 깊은 생각 보너스: AI 사서 인터뷰 4단계를 완주하고 독후감을 낸 책 */
+export const DEEP_THOUGHT_BONUS = 1;
 /** 묘인족 파트너와 함께 읽으면 */
 export const CAT_CANDY_BONUS = 1;
 export const CAT_XP_BONUS = 1;

@@ -39,6 +39,33 @@ export interface BookRecord {
   praised?: boolean;
   /** 부모 플레이어 책: 기록하자마자 자동 승인됨 */
   autoApproved?: boolean;
+  /** 🎙️ AI 사서 인터뷰 대화 (질문 3개 + 답 3개, turn 1~3) */
+  interviewHistory?: InterviewTurn[];
+  /** AI 사서가 정리하고 아이가 다듬은 3단 독후감 */
+  structuredEssay?: StructuredEssay;
+  /** 🧠 4단계 인터뷰를 끝까지 마치고 독후감을 제출함 → 승인 시 별사탕 +1 (깊은 생각 보너스) */
+  isDeepThoughtCompleted?: boolean;
+  /** 💡 부모 승인 카드에 보여줄 '아이와 나눌 대화 질문' 1줄 */
+  parentConversationTip?: string;
+}
+
+/** AI 사서 인터뷰의 한 차례 (사서 질문 → 아이 답) */
+export interface InterviewTurn {
+  turn: number;
+  question: string;
+  answer: string;
+}
+
+/** 초등 3학년 3단 구조 독후감 */
+export interface StructuredEssay {
+  /** ① 줄거리와 중심 사건 */
+  summary: string;
+  /** ② 마음이 움직인 이유 */
+  deepThought: string;
+  /** ③ 나의 상상과 다짐 */
+  myOpinion: string;
+  /** ①②③ 을 이어 붙인 전문 */
+  fullText: string;
 }
 
 // ── 종족 ──────────────────────────────────
@@ -284,7 +311,7 @@ export interface GiftRecord {
 }
 
 /** 현재 데이터 형식 버전. 형식을 바꾸면 올리고 utils/migration.ts 에 단계를 추가 */
-export const CURRENT_SCHEMA_VERSION = 4;
+export const CURRENT_SCHEMA_VERSION = 5;
 
 /** 플레이어 1명(아이 또는 부모)의 상태 */
 export interface UserState {

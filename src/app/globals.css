@@ -213,6 +213,27 @@ svg .anim-balloon { animation: balloon 3s ease-in-out infinite; }
   animation: restore 1.6s ease-out forwards;
 }
 
+/* 🎙️ 사서가 말하는 중: 살짝 들썩 + 뒤에서 따뜻한 빛 */
+@keyframes talk {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-1.5%) scale(1.015, 0.99); }
+}
+.anim-talk { animation: talk 0.46s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes talk-glow {
+  0%, 100% { opacity: 0.35; transform: scale(0.95); }
+  50% { opacity: 0.7; transform: scale(1.05); }
+}
+.anim-talk-glow {
+  background: radial-gradient(circle, rgb(254 252 191 / 0.95), rgb(254 252 191 / 0) 70%);
+  animation: talk-glow 1.2s ease-in-out infinite;
+}
+/* 🎙️ 꾹 누르고 말하기: 듣는 동안 퍼지는 물결 */
+@keyframes mic-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(244 63 94 / 0.45); }
+  100% { box-shadow: 0 0 0 18px rgb(244 63 94 / 0); }
+}
+.anim-mic { animation: mic-pulse 1s ease-out infinite; }
+
 /* ── UI 애니메이션 ───────────────────────── */
 @keyframes pop {
   0% { transform: scale(0.6); opacity: 0; }

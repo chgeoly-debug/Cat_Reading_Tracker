@@ -7,6 +7,7 @@
 import {
   AFFINITY_LEVELS,
   CANDY_PER_BOOK,
+  DEEP_THOUGHT_BONUS,
   CAT_CANDY_BONUS,
   CAT_XP_BONUS,
   CHARACTERS,
@@ -308,7 +309,7 @@ export function deriveProfile(profile: UserState, world: WorldContext): ProfileP
     const passive = buddyId ? getCharacterSafe(buddyId).passive : null;
     const pv = passive && passiveApplies(passive, b.genre) ? passive : null;
 
-    earnedCandies += CANDY_PER_BOOK + (b.praised ? PRAISE_BONUS : 0) + (tribe.id === "cat" ? CAT_CANDY_BONUS : 0) + (pv?.candy ?? 0);
+    earnedCandies += CANDY_PER_BOOK + (b.praised ? PRAISE_BONUS : 0) + (b.isDeepThoughtCompleted ? DEEP_THOUGHT_BONUS : 0) + (tribe.id === "cat" ? CAT_CANDY_BONUS : 0) + (pv?.candy ?? 0);
     xp[mainId] = (xp[mainId] ?? 0) + XP_PER_BOOK + (tribe.id === "cat" ? CAT_XP_BONUS : 0) + (pv?.mainXp ?? 0);
     if (buddyId) xp[buddyId] = (xp[buddyId] ?? 0) + XP_PER_BOOK;
     puzzlePieces += 1 + (tribe.id === "winged" && genreBonus ? 1 : 0) + (tribe.id === "spirit" ? 1 : 0) + (pv?.pieces ?? 0);

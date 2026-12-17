@@ -39,9 +39,11 @@ import {
   type BookRecord,
   type Equipped,
   type GiftRecord,
+  type InterviewTurn,
   type ProfileType,
   type Rating,
   type SnackRecord,
+  type StructuredEssay,
   type TribeId,
   type UserState,
   type WorldState,
@@ -160,6 +162,21 @@ const MIGRATIONS: Record<number, (s: Raw) => Raw> = {
       isObj(p) ? { ...p, schemaVersion: 4, buddyCharacterId: p.buddyCharacterId ?? null, currentRegionId: p.currentRegionId ?? LIBRARY_REGION_ID } : p,
     ),
   }),
+
+  // v4 → v5: 책마다 AI 사서 인터뷰·3단 독후감 필드 (예전 책은 인터뷰 없음 = 깊은 생각 보너스 없음)
+  4: (s) => ({
+    ...s,
+    schemaVersion: 5,
+    profiles: (Array.isArray(s.profiles) ? s.profiles : []).map((p) =>
+      isObj(p)
+        ? {
+            ...p,
+            schemaVersion: 5,
+            books: (Array.isArray(p.books) ? p.books : []).map((b) => (isObj(b) ? { ...b, isDeepThoughtCompleted: b.isDeepThoughtCompleted === true } : b)),
+          }
+        : p,
+    ),
+  }),
 };
 
 /** 저장된 데이터의 형식 버전 (schemaVersion 이 없던 첫 버전은 1) */
@@ -213,7 +230,45 @@ function normalizeBook(raw: unknown): BookRecord | null {
     regionId: isStr(b.regionId) ? b.regionId : undefined,
     praised: b.praised === true ? true : undefined,
     autoApproved: b.autoApproved === true ? true : undefined,
+    ...(() => {
+      const interviewHistory = normalizeInterview(b.interviewHistory);
+      const structuredEssay = normalizeEssay(b.structuredEssay);
+      const tip = clip(b.parentConversationTip, TIP_MAX).trim();
+      return {
+        interviewHistory,
+        structuredEssay,
+        // 독후감이 실제로 있을 때만 완주로 인정
+        isDeepThoughtCompleted: b.isDeepThoughtCompleted === true && !!structuredEssay,
+        parentConversationTip: tip || undefined,
+      };
+    })(),
   };
+}
+
+/** 글자 수 제한 (저장 용량·동기화 보호) */
+const ESSAY_PART_MAX = 800;
+const INTERVIEW_TEXT_MAX = 500;
+const TIP_MAX = 200;
+const clip = (v: unknown, max: number) => (isStr(v) ? v.slice(0, max) : "");
+
+function normalizeInterview(raw: unknown): InterviewTurn[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const turns = raw
+    .filter(isObj)
+    .map((t) => ({ turn: Math.round(Number(t.turn)) || 0, question: clip(t.question, INTERVIEW_TEXT_MAX), answer: clip(t.answer, INTERVIEW_TEXT_MAX) }))
+    .filter((t) => t.turn >= 1 && t.turn <= 4 && (t.question || t.answer))
+    .slice(0, 4);
+  return turns.length ? turns : undefined;
+}
+
+function normalizeEssay(raw: unknown): StructuredEssay | undefined {
+  if (!isObj(raw)) return undefined;
+  const summary = clip(raw.summary, ESSAY_PART_MAX);
+  const deepThought = clip(raw.deepThought, ESSAY_PART_MAX);
+  const myOpinion = clip(raw.myOpinion, ESSAY_PART_MAX);
+  if (!summary && !deepThought && !myOpinion) return undefined;
+  const fullText = clip(raw.fullText, ESSAY_PART_MAX * 3 + 10) || [summary, deepThought, myOpinion].filter(Boolean).join("\n\n");
+  return { summary, deepThought, myOpinion, fullText };
 }
 
 function normalizeSnack(raw: unknown): SnackRecord | null {

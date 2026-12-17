@@ -2,19 +2,22 @@
 
 import { useState, type FormEvent } from "react";
 import { Star } from "lucide-react";
-import { useAppState } from "@/store/AppStateProvider";
+import { useAppState, type BookInterview } from "@/store/AppStateProvider";
+import { DEEP_THOUGHT_BONUS } from "@/data/catalog";
+import { LibrarianInterview } from "@/components/interview/LibrarianInterview";
 import { GENRES } from "@/lib/genres";
 import type { Genre, Rating } from "@/lib/types";
 
 const RATING_TEXT = ["", "음… 별로였어", "조금 재미있었어", "재미있었어!", "정말 재미있었어!", "최고의 책이야!!"];
 
-/** 📖 기록: 책 제목 · 5개 분야 · 별점 → [다 읽었어요!] */
+/** 📖 기록: 책 제목 · 5개 분야 · 별점 → [다 읽었어요!] 또는 [🎙️ 사서와 이야기하며 독후감 쓰기] */
 export function BookForm({ onDone }: { onDone: () => void }) {
   const { addBook, profile } = useAppState();
   const [title, setTitle] = useState("");
   const [genre, setGenre] = useState<Genre | null>(null);
   const [rating, setRating] = useState<Rating | 0>(0);
-  const [done, setDone] = useState<{ title: string; auto: boolean; rewarded: boolean } | null>(null);
+  const [done, setDone] = useState<{ title: string; auto: boolean; rewarded: boolean; deep: boolean } | null>(null);
+  const [interviewing, setInterviewing] = useState(false);
 
   const canSubmit = title.trim().length > 0 && genre !== null && rating > 0;
   const isParent = profile.profileType === "parent";
@@ -22,11 +25,21 @@ export function BookForm({ onDone }: { onDone: () => void }) {
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!canSubmit || !genre || !rating) return;
-    const r = addBook({ title, genre, rating });
-    setDone({ title: title.trim(), auto: r.autoApproved, rewarded: r.rewarded });
+    save();
+  }
+
+  function save(interview?: BookInterview) {
+    if (!canSubmit || !genre || !rating) return;
+    const r = addBook({ title, genre, rating, interview });
+    setDone({ title: title.trim(), auto: r.autoApproved, rewarded: r.rewarded, deep: !!interview });
+    setInterviewing(false);
     setTitle("");
     setGenre(null);
     setRating(0);
+  }
+
+  if (interviewing && genre && rating) {
+    return <LibrarianInterview book={{ title: title.trim(), genre, rating }} onCancel={() => setInterviewing(false)} onSubmit={save} />;
   }
 
   if (done) {
@@ -34,6 +47,11 @@ export function BookForm({ onDone }: { onDone: () => void }) {
       <div className="flex flex-col items-center gap-3 py-6 text-center">
         <div className="anim-pop text-5xl">{done.auto ? "✅" : "📮"}</div>
         <p className="text-lg font-bold">『{done.title}』 기록 완료!</p>
+        {done.deep && (
+          <p className="ui-chip anim-pop bg-[#FEFCBF] px-3 py-1 text-sm font-bold" style={{ ["--ring" as string]: "#F6AD55" }}>
+            🧠 깊은 생각 완주! 독후감도 함께 냈어요 (+🍬{DEEP_THOUGHT_BONUS})
+          </p>
+        )}
         <p className="text-sm leading-relaxed text-ink/70">
           {done.auto ? (
             done.rewarded ? (
@@ -111,9 +129,20 @@ export function BookForm({ onDone }: { onDone: () => void }) {
         </div>
       </fieldset>
 
-      <button type="submit" disabled={!canSubmit} className="ui-btn bg-[#FFB347] py-3.5 text-lg font-bold">
-        📚 다 읽었어요!
-      </button>
+      <div className="flex flex-col gap-2.5">
+        <button
+          type="button"
+          onClick={() => setInterviewing(true)}
+          disabled={!canSubmit}
+          className="ui-btn flex flex-col items-center bg-[#F6AD55] py-3 text-lg font-bold text-white"
+        >
+          🎙️ 사서와 이야기하며 독후감 쓰기
+          <span className="text-[11px] font-normal opacity-90">질문 3개에 답하면 독후감 완성 · 🧠 깊은 생각 보너스 +🍬{DEEP_THOUGHT_BONUS}</span>
+        </button>
+        <button type="submit" disabled={!canSubmit} className="ui-btn bg-[#FFB347] py-3 text-base font-bold">
+          📚 다 읽었어요! (독후감 없이 기록)
+        </button>
+      </div>
       {isParent && <p className="-mt-2 text-center text-[11px] text-ink/70">부모 플레이어 책은 바로 승인돼요 (보상은 하루 1권)</p>}
     </form>
   );
