@@ -63,9 +63,17 @@ function parseRequest(raw: unknown): InterviewRequest | null {
 type Provider = { name: "gemini" | "openai"; key: string; model: string };
 
 function detectProvider(): Provider | null {
-  if (process.env.GEMINI_API_KEY) return { name: "gemini", key: process.env.GEMINI_API_KEY, model: process.env.GEMINI_MODEL || "gemini-2.5-flash" };
+  if (process.env.GEMINI_API_KEY) return { name: "gemini", key: process.env.GEMINI_API_KEY, model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite" };
   if (process.env.OPENAI_API_KEY) return { name: "openai", key: process.env.OPENAI_API_KEY, model: process.env.OPENAI_MODEL || "gpt-4o-mini" };
   return null;
+}
+
+/** 잠깐 몰려서 생기는 오류(429·500·502·503·504)면 한 번만 다시 시도 (전체 시간 제한은 그대로) */
+async function withRetry(send: () => Promise<Response>, signal: AbortSignal): Promise<Response> {
+  const res = await send();
+  if (![429, 500, 502, 503, 504].includes(res.status) || signal.aborted) return res;
+  await new Promise((r) => setTimeout(r, 800));
+  return send();
 }
 
 async function callLLM(p: Provider, system: string, user: string): Promise<Record<string, unknown> | null> {
@@ -74,7 +82,7 @@ async function callLLM(p: Provider, system: string, user: string): Promise<Recor
   try {
     let text = "";
     if (p.name === "gemini") {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(p.model)}:generateContent`, {
+      const res = await withRetry(() => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(p.model)}:generateContent`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": p.key },
         body: JSON.stringify({
@@ -83,12 +91,12 @@ async function callLLM(p: Provider, system: string, user: string): Promise<Recor
           generationConfig: { temperature: 0.8, responseMimeType: "application/json" },
         }),
         signal: ctrl.signal,
-      });
+      }), ctrl.signal);
       if (!res.ok) throw new Error(`gemini ${res.status}`);
       const data = await res.json();
       text = data?.candidates?.[0]?.content?.parts?.map((x: { text?: string }) => x.text ?? "").join("") ?? "";
     } else {
-      const res = await fetch("https://api.openai.com/v1/chat/completions", {
+      const res = await withRetry(() => fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${p.key}` },
         body: JSON.stringify({
@@ -101,7 +109,7 @@ async function callLLM(p: Provider, system: string, user: string): Promise<Recor
           ],
         }),
         signal: ctrl.signal,
-      });
+      }), ctrl.signal);
       if (!res.ok) throw new Error(`openai ${res.status}`);
       const data = await res.json();
       text = data?.choices?.[0]?.message?.content ?? "";
