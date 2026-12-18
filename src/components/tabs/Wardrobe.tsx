@@ -7,6 +7,7 @@ import { CHARACTERS, ITEMS, LIBRARY_SCENE_ID, SLOTS, getItemSafe, getTribeSafe }
 import type { Rarity, Slot } from "@/lib/types";
 import { affinityLevel, affinityProgress, conditionLabel, conditionUnit, getProgress, townScene } from "@/lib/progress";
 import { CharacterArt, ItemArt, SceneArt } from "@/components/art/Art";
+import { PlayCorner } from "@/components/minigame/PlayCorner";
 
 export const RARITY: Record<Rarity, { label: string; bg: string; ring: string }> = {
   common: { label: "", bg: "#FFFFFF", ring: "#FED7AA" },
@@ -197,6 +198,7 @@ export function Wardrobe() {
   return (
     <div className="flex flex-col gap-4">
       <PartnerPicker />
+      <PlayCorner />
 
       <section className="flex flex-col gap-3">
         <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-5 py-1">
