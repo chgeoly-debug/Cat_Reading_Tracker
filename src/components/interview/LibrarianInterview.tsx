@@ -12,6 +12,7 @@ import {
   cleanSpeech,
   joinEssay,
   localEssay,
+  localFeedback,
   localPolish,
   localQuestion,
   type InterviewBook,
@@ -37,7 +38,7 @@ async function askLibrarian(req: InterviewRequest): Promise<InterviewResponse> {
       return { kind: "question", turn, question: localQuestion(turn, req.book, req.characterId, req.history), source: "local" };
     }
     if (req.action === "polish" && req.essay) return { kind: "essay", essay: localPolish(req.essay), parentConversationTip: "", source: "local" };
-    return { kind: "essay", ...localEssay(req.book, req.history), source: "local" };
+    return { kind: "essay", ...localEssay(req.book, req.history), feedback: localFeedback(req.book, req.characterId, req.history), source: "local" };
   }
 }
 
@@ -69,6 +70,7 @@ export function LibrarianInterview({ book, onCancel, onSubmit }: { book: Intervi
   const [hint, setHint] = useState<string | null>(null);
   const [essay, setEssay] = useState<StructuredEssay | null>(null);
   const [tip, setTip] = useState("");
+  const [feedback, setFeedback] = useState("");
   const [editing, setEditing] = useState(false);
   const [polishing, setPolishing] = useState(false);
   const [before, setBefore] = useState<StructuredEssay | null>(null);
@@ -77,6 +79,7 @@ export function LibrarianInterview({ book, onCancel, onSubmit }: { book: Intervi
   const draftBase = useRef("");
   const mutedRef = useRef(false);
   const bottom = useRef<HTMLDivElement>(null);
+  const essayTop = useRef<HTMLDivElement>(null);
   const alive = useRef(true);
 
   const micOk = canListen();
@@ -99,7 +102,9 @@ export function LibrarianInterview({ book, onCancel, onSubmit }: { book: Intervi
   }, []);
 
   useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    // 독후감이 나오면 맨 위(사서의 마지막 한마디)부터 보이게, 그 전에는 대화 맨 아래로
+    if (phase === "essay") essayTop.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    else bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [turns.length, phase, question]);
 
   function say(text: string) {
@@ -130,10 +135,12 @@ export function LibrarianInterview({ book, onCancel, onSubmit }: { book: Intervi
     setPhase("writing");
     const r = await askLibrarian({ action: "essay", turn: 4, book, characterId, history });
     if (!alive.current || r.kind !== "essay") return;
+    const fb = r.feedback?.trim() || localFeedback(book, characterId, history);
     setEssay(r.essay);
     setTip(r.parentConversationTip);
+    setFeedback(fb);
     setPhase("essay");
-    say(`우와, 독후감이 완성됐어! 한번 읽어 보고, 마음에 안 드는 곳은 살짝 고쳐 써 봐.`);
+    say(`${fb} 독후감을 한번 읽어 보고, 마음에 안 드는 곳은 살짝 고쳐 써 봐.`);
   }
 
   function send() {
@@ -350,6 +357,9 @@ export function LibrarianInterview({ book, onCancel, onSubmit }: { book: Intervi
               className="ui-card resize-none bg-white px-3 py-2 text-base leading-relaxed outline-none focus:bg-[#FFF7E0]/50"
             />
           </label>
+          <p className={`-mt-1 text-right text-[11px] ${draft.length >= ANSWER_MAX ? "font-bold text-rose-500" : "text-ink/50"}`}>
+            {draft.length >= ANSWER_MAX ? `한 번에 ${ANSWER_MAX}자까지 적을 수 있어요` : `${draft.length} / ${ANSWER_MAX}자`}
+          </p>
           {interim && <p className="-mt-1 text-xs italic text-ink/50">👂 {interim}</p>}
           {hint && <p className="text-center text-xs font-bold text-rose-500">{hint}</p>}
           <button type="button" onClick={send} disabled={listening || !draft.trim()} className="ui-btn bg-[#68D391] py-3 text-base font-bold">
@@ -360,12 +370,20 @@ export function LibrarianInterview({ book, onCancel, onSubmit }: { book: Intervi
 
       {/* 완성된 3단 독후감 */}
       {phase === "essay" && essay && (
-        <div className="anim-fade flex flex-col gap-3">
+        <div ref={essayTop} className="anim-fade flex scroll-mt-3 flex-col gap-3">
           <div className="flex items-end gap-2">
             {avatar(`h-14 w-14 ${talking ? "anim-talk" : ""}`)}
             <p className="ui-card max-w-[85%] bg-white px-3 py-2 text-sm leading-relaxed">
-              <span className="mb-0.5 block text-[11px] font-bold text-orange-600">{partner.name}</span>
-              우리가 나눈 이야기로 독후감을 만들었어! 읽어 보고 내 말투로 살짝 고쳐 써도 좋아.
+              <span className="mb-0.5 block text-[11px] font-bold text-orange-600">
+                {partner.name} · 마지막 대답에 한마디 {talking && "🔊"}
+              </span>
+              {feedback}
+              <span className="mt-1.5 block text-ink/70">우리가 나눈 이야기로 만든 독후감이야. 읽어 보고 내 말투로 살짝 고쳐 써도 좋아.</span>
+              {ttsOk && !muted && (
+                <button onClick={() => speak(feedback)} className="mt-0.5 text-xs font-bold text-orange-600 underline-offset-2 hover:underline">
+                  🔁 다시 듣기
+                </button>
+              )}
             </p>
           </div>
 

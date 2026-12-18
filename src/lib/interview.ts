@@ -37,7 +37,11 @@ export interface InterviewRequest {
 
 export type InterviewResponse =
   | { kind: "question"; turn: number; question: string; source: "ai" | "local" }
-  | { kind: "essay"; essay: StructuredEssay; parentConversationTip: string; source: "ai" | "local" };
+  | { kind: "essay"; essay: StructuredEssay; parentConversationTip: string; source: "ai" | "local"; /** 마지막 대답에 주는 사서의 맺음 피드백 (essay 일 때만) */ feedback?: string };
+
+/** 독후감 목표 길이 (세 문단 합, 띄어쓰기 포함) */
+export const ESSAY_TARGET_MIN = 250;
+export const ESSAY_TARGET_MAX = 350;
 
 // ── 사서 캐릭터 말투 ─────────────────────────────
 
@@ -53,6 +57,8 @@ export interface LibrarianVoice {
   hello: (title: string) => string;
   /** 로컬 사서: 3번째(상상) 질문 앞에 붙는 말 */
   cheer: string;
+  /** 로컬 사서: 마지막 대답 뒤 맺음 인사 */
+  wrap: string;
 }
 
 const VOICES: Record<string, LibrarianVoice> = {
@@ -63,6 +69,7 @@ const VOICES: Record<string, LibrarianVoice> = {
     praise: ["우와, 정말 잘 기억하고 있다냥!", "멋진 생각이다냥! 모모 꼬리가 살랑살랑해.", "역시 책을 꼼꼼히 읽었구나냥!"],
     hello: (t) => `『${t}』 다 읽었구나! 모모랑 책 이야기 나눠 볼래냥?`,
     cheer: "이번엔 상상 놀이다냥!",
+    wrap: "세 가지 대답이 이어져서 멋진 독후감이 됐다냥!",
   },
   "owl-dr-bu": {
     name: "부엉이 부박사",
@@ -71,6 +78,7 @@ const VOICES: Record<string, LibrarianVoice> = {
     praise: ["호오, 아주 날카로운 관찰이로구나!", "훌륭하구나. 박사도 미처 생각 못 한 점이란다.", "부엉! 생각을 차근차근 잘 정리했구나."],
     hello: (t) => `『${t}』${eulReul(t)} 다 읽었다니 대단하구나. 부박사와 함께 생각을 탐구해 보자꾸나.`,
     cheer: "자, 이번엔 상상의 날개를 펴 보자꾸나.",
+    wrap: "세 대답을 이어 보니 생각이 한 계단씩 깊어졌구나. 참 훌륭하단다.",
   },
   "dragon-coco": {
     name: "아기용 코코",
@@ -79,6 +87,7 @@ const VOICES: Record<string, LibrarianVoice> = {
     praise: ["와! 코코 가슴이 두근두근해!", "최고야! 이야기 불꽃이 활활 타오른다!", "우와, 진짜 멋진 대답이야!"],
     hello: (t) => `와! 『${t}』 다 읽었어? 코코한테 이야기 들려줘!`,
     cheer: "이번엔 상상 놀이야!",
+    wrap: "와! 세 대답이 이어져서 이야기 불꽃이 완성됐어!",
   },
   tori: {
     name: "레서판다 토리",
@@ -87,6 +96,7 @@ const VOICES: Record<string, LibrarianVoice> = {
     praise: ["그 장면이 그림처럼 떠오른다!", "섬세하게 잘 느꼈구나. 토리 붓이 춤추고 싶대.", "참 따뜻한 생각이야."],
     hello: (t) => `『${t}』 다 읽었구나. 토리랑 이야기를 한 장면씩 그려 볼까?`,
     cheer: "이번엔 마음속에 그림을 그려 보자.",
+    wrap: "세 대답을 이어 그리니 한 폭의 그림 같은 독후감이 됐어.",
   },
   lumi: {
     name: "책갈피 정령 루미",
@@ -95,6 +105,7 @@ const VOICES: Record<string, LibrarianVoice> = {
     praise: ["반짝반짝! 그 생각, 루미가 책갈피에 꽂아 둘게.", "정말 소중한 기억이야, 반짝!", "와, 마음이 빛나는 대답이야."],
     hello: (t) => `『${t}』 마지막 장까지 왔구나. 루미랑 기억을 하나씩 꺼내 볼까? 반짝!`,
     cheer: "이번엔 반짝 상상을 해 볼까?",
+    wrap: "세 대답을 책갈피처럼 차곡차곡 꽂아서 독후감을 만들었어, 반짝!",
   },
 };
 
@@ -230,6 +241,21 @@ export function localQuestion(turn: number, book: InterviewBook, characterId: st
   return `${praise} ${prev ? `'${keyPhrase(prev)}'라고 생각했구나. ` : ""}${v.cheer} ${q[book.genre]}`.replace(/\s+/g, " ").trim();
 }
 
+// ── 로컬 사서: 마지막 대답 피드백 ───────────────────
+
+/** 3번째 대답을 콕 집어 칭찬하고, 1~3번 대답 전체를 이어 주는 맺음말 */
+export function localFeedback(book: InterviewBook, characterId: string, history: InterviewTurn[]): string {
+  const v = voiceOf(characterId);
+  const a = (n: number) => history.find((h) => h.turn === n)?.answer?.trim() ?? "";
+  const praise = pick(v.praise, `${book.title}:wrap:${a(3)}`);
+  const third = a(3) ? `'${keyPhrase(fixSpacing(a(3)))}'라는 상상, 정말 너다운 생각이야.` : "";
+  const link =
+    a(1) && a(2)
+      ? `'${keyPhrase(fixSpacing(a(1)), 12)}' 이야기에서 시작해서, '${keyPhrase(fixSpacing(a(2)), 12)}'라는 마음을 지나, 나라면 어떻게 할지까지 생각했구나.`
+      : "책 내용부터 내 생각까지 차근차근 잘 이야기해 줬어.";
+  return `${praise} ${third} ${link} ${v.wrap}`.replace(/\s+/g, " ").trim();
+}
+
 // ── 로컬 사서: 3단 독후감 ─────────────────────────
 
 export function joinEssay(e: Pick<StructuredEssay, "summary" | "deepThought" | "myOpinion">): string {
@@ -334,14 +360,19 @@ export function questionPrompt(turn: number, history: InterviewTurn[]): string {
   return `${history.length ? `지금까지의 대화:\n${historyText(history)}\n\n` : ""}${goal}\n다음 JSON 으로만 답해: {"question": "사서의 말 (2~3문장, 질문으로 끝남)"}`;
 }
 
-export function essayPrompt(history: InterviewTurn[]): string {
+export function essayPrompt(history: InterviewTurn[], tooShort?: number): string {
+  if (tooShort) return `${essayPrompt(history)}\n\n주의: 방금 쓴 독후감은 ${tooShort}자라서 너무 짧았어. 문단마다 한두 문장씩 더 보태서 반드시 ${ESSAY_TARGET_MIN}~${ESSAY_TARGET_MAX}자로 다시 써 줘.`;
   return `지금까지의 대화:\n${historyText(history)}\n
-4단계: 위 대화를 모아 초등학교 3학년 모범 독후감을 써 줘. 아이가 직접 쓴 것처럼 '나는'으로 쓰고, '~다'로 끝나는 문장으로 써.
-- 아이가 말한 생각과 표현을 최대한 살리고, 없는 사실을 지어내지 마.
-- 세 문단 합쳐서 공백 포함 약 250~350자.
-- summary: ① 줄거리와 중심 사건 / deepThought: ② 마음이 움직인 이유 / myOpinion: ③ 나의 상상과 다짐
+4단계: 먼저 아이의 3번 대답에 맺음 피드백을 하고, 위 대화를 모아 초등학교 3학년 모범 독후감을 써 줘.
+[feedback] 사서 캐릭터 말투로 3~4문장. 3번 대답의 내용을 구체적으로 짚어 칭찬하고, 1번·2번·3번 대답이 어떻게 이어지는지(사건 → 마음 → 나라면) 한 번 짚어 준 뒤, 독후감을 완성했다고 알려 줘. 질문은 하지 마.
+[독후감] 아이가 직접 쓴 것처럼 '나는'으로 쓰고, '~다'로 끝나는 문장으로 써.
+- 아이가 말한 생각과 표현을 최대한 살려. 책의 큰 줄거리처럼 널리 알려진 내용은 덧붙여도 되지만, 아이가 하지 않은 말을 아이 생각인 것처럼 지어내지 마.
+- 길이가 가장 중요해: 문단마다 3문장, 85~110자로 써서 세 문단 합이 띄어쓰기 포함 ${ESSAY_TARGET_MIN}~${ESSAY_TARGET_MAX}자가 되게 해. ${ESSAY_TARGET_MIN}자보다 짧거나 ${ESSAY_TARGET_MAX + 30}자보다 길면 안 돼.
+- summary: ① 줄거리와 중심 사건 (어떤 책인지 + 핵심 사건)
+- deepThought: ② 마음이 움직인 이유 (인물의 마음·행동의 이유 + 그때 내 느낌)
+- myOpinion: ③ 나의 상상과 다짐 (나라면 어떻게 했을지 + 앞으로의 다짐)
 - parentConversationTip: 부모님이 아이와 이 책으로 대화를 이어 갈 수 있는 추천 질문 1문장 (부모님께 드리는 존댓말).
-다음 JSON 으로만 답해: {"summary": "", "deepThought": "", "myOpinion": "", "parentConversationTip": ""}`;
+다음 JSON 으로만 답해: {"feedback": "", "summary": "", "deepThought": "", "myOpinion": "", "parentConversationTip": ""}`;
 }
 
 export function polishPrompt(e: Pick<StructuredEssay, "summary" | "deepThought" | "myOpinion">): string {

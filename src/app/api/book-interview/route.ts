@@ -13,10 +13,12 @@
 import {
   ANSWER_MAX,
   ESSAY_PART_MAX,
+  ESSAY_TARGET_MIN,
   cleanSpeech,
   essayPrompt,
   joinEssay,
   localEssay,
+  localFeedback,
   localPolish,
   localQuestion,
   polishPrompt,
@@ -68,12 +70,18 @@ function detectProvider(): Provider | null {
   return null;
 }
 
-/** 잠깐 몰려서 생기는 오류(429·500·502·503·504)면 한 번만 다시 시도 (전체 시간 제한은 그대로) */
-async function withRetry(send: () => Promise<Response>, signal: AbortSignal): Promise<Response> {
+/** Gemini 가 붐빌 때(503 등) 다시 시도할 예비 모델 */
+const GEMINI_BACKUP_MODEL = "gemini-3.1-flash-lite";
+
+/**
+ * 잠깐 몰려서 생기는 오류(429·500·502·503·504)면 한 번만 다시 시도 (전체 시간 제한은 그대로)
+ *  retry 를 주면 두 번째는 그쪽으로 (예: 예비 모델)
+ */
+async function withRetry(send: () => Promise<Response>, signal: AbortSignal, retry: () => Promise<Response> = send): Promise<Response> {
   const res = await send();
   if (![429, 500, 502, 503, 504].includes(res.status) || signal.aborted) return res;
-  await new Promise((r) => setTimeout(r, 800));
-  return send();
+  await new Promise((r) => setTimeout(r, 500));
+  return retry();
 }
 
 async function callLLM(p: Provider, system: string, user: string): Promise<Record<string, unknown> | null> {
@@ -82,16 +90,19 @@ async function callLLM(p: Provider, system: string, user: string): Promise<Recor
   try {
     let text = "";
     if (p.name === "gemini") {
-      const res = await withRetry(() => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(p.model)}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": p.key },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: system }] },
-          contents: [{ role: "user", parts: [{ text: user }] }],
-          generationConfig: { temperature: 0.8, responseMimeType: "application/json" },
-        }),
-        signal: ctrl.signal,
-      }), ctrl.signal);
+      const send = (model: string) =>
+        fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": p.key },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents: [{ role: "user", parts: [{ text: user }] }],
+            generationConfig: { temperature: 0.8, responseMimeType: "application/json" },
+          }),
+          signal: ctrl.signal,
+        });
+      const backup = GEMINI_BACKUP_MODEL;
+      const res = await withRetry(() => send(p.model), ctrl.signal, () => send(backup));
       if (!res.ok) throw new Error(`gemini ${res.status}`);
       const data = await res.json();
       text = data?.candidates?.[0]?.content?.parts?.map((x: { text?: string }) => x.text ?? "").join("") ?? "";
@@ -157,13 +168,24 @@ export async function POST(request: Request) {
     const q = cleanSpeech(str(j?.question, 400), 300);
     out = q.length >= 8 ? { kind: "question", turn, question: q, source: "ai" } : { kind: "question", turn, question: localQuestion(turn, req.book, req.characterId, history), source: "local" };
   } else if (req.action === "essay") {
-    const j = provider ? await callLLM(provider, system, essayPrompt(req.history)) : null;
-    const essay = toEssay(j);
+    let j = provider ? await callLLM(provider, system, essayPrompt(req.history)) : null;
+    let essay = toEssay(j);
+    // 너무 짧으면 한 번만 다시 부탁하고, 둘 중 긴 쪽을 씀
+    if (provider && essay && essay.fullText.replace(/\n/g, "").length < ESSAY_TARGET_MIN) {
+      const j2 = await callLLM(provider, system, essayPrompt(req.history, essay.fullText.length));
+      const e2 = toEssay(j2);
+      if (e2 && e2.fullText.length > essay.fullText.length) {
+        essay = e2;
+        j = j2;
+      }
+    }
     const tip = cleanSpeech(str(j?.parentConversationTip, 300), 200);
+    const said = cleanSpeech(str(j?.feedback, 500), 400);
+    const feedback = said.length >= 10 ? said : localFeedback(req.book, req.characterId, req.history);
     if (essay) {
-      out = { kind: "essay", essay, parentConversationTip: tip || localEssay(req.book, req.history).parentConversationTip, source: "ai" };
+      out = { kind: "essay", essay, parentConversationTip: tip || localEssay(req.book, req.history).parentConversationTip, feedback, source: "ai" };
     } else {
-      out = { kind: "essay", ...localEssay(req.book, req.history), source: "local" };
+      out = { kind: "essay", ...localEssay(req.book, req.history), feedback: localFeedback(req.book, req.characterId, req.history), source: "local" };
     }
   } else {
     const base = req.essay!;
